@@ -27,10 +27,10 @@ LOGOUT_REDIRECT_URL = '/'
 SCOPUS_API_KEY = os.environ.get('SCOPUS_API_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = [
-    "*"
+    '192.168.1.171',
     '127.0.0.1',
     'localhost',
     '192.168.1.16',
@@ -53,6 +53,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -141,3 +142,13 @@ STATICFILES_DIRS = [
 ]
 STATIC_ROOT = os.path.join(PROJECT_ROOT, 'static')
 STATIC_URL = '/static/'
+
+# Что сообщать другим сайтам о том, откуда пришёл посетитель.
+# Django 3.1 по умолчанию ставит "same-origin": браузер вообще ничего
+# не сообщает сторонним сайтам. Из-за этого YouTube не может проверить,
+# на каком сайте открыто видео, и показывает "Ошибка 153" на странице Довідка.
+# Значение ниже передаёт только адрес сайта (https://s2m.ontu.edu.ua)
+# без пути к конкретной странице - этого YouTube достаточно, а лишнего
+# о посетителе не раскрывается. Такое же значение сейчас используют
+# браузеры по умолчанию.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

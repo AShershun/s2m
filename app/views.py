@@ -4,6 +4,7 @@ import scholarly, openpyxl
 from datetime import datetime
 from .forms import *
 from django.contrib.auth.decorators import login_required
+from django.utils.decorators import method_decorator
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.views.generic import ListView
@@ -190,6 +191,14 @@ def update_scientists_records(request):
     return HttpResponse("Update completed successfully.\n" + error_log)
 
 
+# Метод post цього класу ходить у Scopus і Google Scholar і пише результат
+# у базу. Поки цього декоратора не було, адреса profile/<id> не мала
+# login_required - на відміну від сусідніх report і update_scientists_records -
+# і будь-хто міг POST-запитом запускати зовнішні звернення від імені сайту:
+# витрачати квоту ключа Scopus, наражати сервер на блокування з боку
+# Google Scholar і класти сайт, бо воркерів три, а таймаут 120 секунд.
+# GET лишається відкритим: сторінка вченого має бути видна всім.
+@method_decorator(login_required(login_url='/accounts/login/'), name='post')
 class ProfilePage(View):
     """Сторінка вченого з усіма його даними"""
 
@@ -247,7 +256,7 @@ class ProfilePage(View):
                 profile.scopus_count_pub = scopus_author.document_count
                 profile.save()
             except Exception as e:
-                error_log = f"\nScopus: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{scientist.profile_id}: {e}"
+                error_log = f"\nScopus: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{profile.profile_id}: {e}"
                 return HttpResponse("Error Update.\n" + error_log)
 
 
@@ -264,7 +273,7 @@ class ProfilePage(View):
                 profile.save()
             
             except Exception as e:
-                error_log = f"\Google Scholar: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{scientist.profile_id}: {e}"
+                error_log = f"\Google Scholar: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{profile.profile_id}: {e}"
                 return HttpResponse("Error Update.\n" + error_log)
 
         return redirect('profile', profile_id=profile_id)
