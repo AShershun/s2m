@@ -133,3 +133,10 @@ app/migrations
 
 # Project files
 settings.py
+
+settings.py.bak*
+*.bak-*
+
+# бекапи налаштувань - на диску лишаються, у репозиторії їм нічого робити
+settings.py.bak*
+*.bak-*
