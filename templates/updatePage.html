@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Оновлення даних{% endblock %}
+
+{% block content %}
+<div class="profile_header reveal">
+    <div class="profile_header_text">
+        <h1 class="profile_header_name">Оновлення наукометрії</h1>
+        <p class="profile_header_name_en">
+            Запуск іде на сервері: сторінку можна оновити або закрити, прогрес не зникне.
+            Після блекауту перерване оновлення підхоплюється саме, протягом чверті години
+        </p>
+    </div>
+    <a class="main_button btn_back" href="{% url 'scientists' %}">
+        <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+        </svg>
+        До переліку
+    </a>
+</div>
+
+<div class="job_grid">
+    {% for panel in panels %}
+    <section class="job_panel {{ panel.css }} reveal" data-source="{{ panel.key }}">
+        <header class="job_panel_head">
+            <i class="metric_dot"></i>
+            <h2 class="job_panel_title">{{ panel.title }}</h2>
+            <span class="job_panel_badge">{{ panel.have }}</span>
+        </header>
+
+        <p class="job_panel_note">
+            Науковців з ідентифікатором: <b>{{ panel.have }}</b>
+            {% if panel.oldest %}<br>Найдавніше оновлення: <b>{{ panel.oldest|date:"d.m.Y" }}</b>{% endif %}
+        </p>
+
+        {% if panel.key == 'scholar' %}
+        <p class="job_hint">
+            Пакетного доступу Google Scholar не має, тож темп навмисне повільний —
+            інакше сервер потрапляє під блокування.
+            <br><b class="job_hint_key">h-індекс усім</b> — одне звернення на людину,
+            {{ panel.have }} осіб, орієнтовно {{ panel.quick_span }}. Заразом дає точну
+            кількість публікацій тим {{ panel.light }}, чий список уміщається в одну сторінку.
+            <br><b class="job_hint_key">Кількість публікацій</b> — лише великі профілі,
+            {{ panel.heavy }} осіб, орієнтовно {{ panel.tail_span }}.
+        </p>
+        {% endif %}
+
+        <div class="job_state" data-role="state">
+            <div class="job_bar"><span class="job_bar_fill" data-role="bar"></span></div>
+            <p class="job_line" data-role="line">Запусків ще не було</p>
+            <p class="job_current" data-role="current"></p>
+            <p class="job_eta" data-role="eta"></p>
+            <ul class="job_stats" data-role="stats"></ul>
+            <p class="job_note" data-role="note"></p>
+        </div>
+
+        <div class="job_actions">
+            <form class="job_form" method="post" action="{% url 'update_start' %}">
+                {% csrf_token %}
+                <input type="hidden" name="source" value="{{ panel.key }}">
+                {% if panel.key == 'scholar' %}
+                <label class="job_limit">
+                    Порція
+                    <input type="number" name="limit" value="{{ default_batch }}" min="0" max="500" step="1">
+                    <span class="job_limit_hint">0 — усі</span>
+                </label>
+                <div class="job_buttons">
+                    <button type="submit" name="stage" value="quick"
+                            class="main_button btn_refresh" data-role="start">
+                        <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+                        </svg>
+                        h-індекс усім
+                    </button>
+                    <button type="submit" name="stage" value="tail"
+                            class="main_button btn_refresh job_button_soft" data-role="start">
+                        <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+                        </svg>
+                        Кількість публікацій
+                    </button>
+                </div>
+                {% else %}
+                <input type="hidden" name="limit" value="0">
+                <button type="submit" class="main_button btn_refresh" data-role="start">
+                    <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+                    </svg>
+                    Оновити
+                </button>
+                {% endif %}
+            </form>
+
+            {% if panel.key == 'scholar' %}
+            <form class="job_form job_probe" method="post" action="{% url 'update_probe' %}">
+                {% csrf_token %}
+                <button type="submit" class="main_button" data-role="probe">Перевірити доступ</button>
+            </form>
+            {% endif %}
+
+            <form class="job_form job_stop" method="post" data-role="stop-form" hidden>
+                {% csrf_token %}
+                <button type="submit" class="main_button" data-role="stop">Зупинити</button>
+            </form>
+        </div>
+
+        <details class="job_errors" data-role="errors-box" hidden>
+            <summary>Науковці з помилками (<span data-role="errors-count">0</span>)</summary>
+            <ul data-role="errors-list"></ul>
+        </details>
+    </section>
+    {% endfor %}
+</div>
+
+{% if history %}
+<section class="job_history reveal">
+    <h2 class="job_history_title">Останні запуски</h2>
+    <table class="job_table">
+        <thead>
+            <tr>
+                <th>Коли</th><th>Джерело</th><th>Стан</th>
+                <th>Оброблено</th><th>Змінено</th><th>Помилок</th><th>Запустив</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for job in history %}
+            <tr>
+                <td>{{ job.started|date:"d.m.Y H:i" }}</td>
+                <td>
+                    {{ job.get_source_display }}
+                    {% if job.stage %}
+                        <span class="job_stage">{{ job.get_stage_display }}</span>
+                    {% endif %}
+                    {% if job.resumed_from_id %}
+                        <span class="job_resumed">продовжує №{{ job.resumed_from_id }}</span>
+                    {% endif %}
+                </td>
+                <td><span class="job_chip job_chip_{{ job.status }}">{{ job.get_status_display }}</span></td>
+                <td>{{ job.processed }} / {{ job.total }}</td>
+                <td>{{ job.changed }}</td>
+                <td>{{ job.errors }}</td>
+                <td>{{ job.started_by|default:"—" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+<script>
+(function () {
+    var STATUS_URL = "{% url 'update_status' %}";
+    var STOP_URL = "{% url 'update_stop' 0 %}";
+    var panels = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.job_panel'), function (el) {
+        panels[el.getAttribute('data-source')] = el;
+    });
+
+    function pick(panel, role) { return panel.querySelector('[data-role="' + role + '"]'); }
+    function all(panel, role) { return panel.querySelectorAll('[data-role="' + role + '"]'); }
+
+    function draw(key, job) {
+        var panel = panels[key];
+        if (!panel) { return false; }
+        var bar = pick(panel, 'bar'),
+            line = pick(panel, 'line'),
+            current = pick(panel, 'current'),
+            eta = pick(panel, 'eta'),
+            stats = pick(panel, 'stats'),
+            note = pick(panel, 'note'),
+            stopForm = pick(panel, 'stop-form'),
+            errBox = pick(panel, 'errors-box');
+
+        if (!job) {
+            line.textContent = 'Запусків ще не було';
+            return false;
+        }
+
+        var running = job.alive;
+        panel.classList.toggle('is_running', running);
+        Array.prototype.forEach.call(all(panel, 'start'), function (b) { b.disabled = running; });
+        stopForm.hidden = !running;
+        if (running) { stopForm.setAttribute('action', STOP_URL.replace(/0$/, job.id)); }
+
+        bar.style.width = job.percent + '%';
+        panel.setAttribute('data-status', job.status);
+
+        var what = job.stage_text ? ' · ' + job.stage_text : '';
+        if (running) {
+            line.textContent = 'Виконується: ' + job.processed + ' з ' + job.total
+                             + ' (' + job.percent + '%)' + what;
+            current.textContent = job.current ? 'Зараз: ' + job.current : '';
+            // прогноз рахується за власним темпом запуску, тому перші
+            // хвилини його немає - і краще нічого, ніж навмання
+            eta.textContent = job.left
+                ? 'Залишилось приблизно ' + job.left + ', орієнтовно до ' + job.eta
+                : 'Час завершення рахуємо за першими науковцями…';
+        } else {
+            line.textContent = job.status_text + ' · ' + job.started
+                             + (job.started_by ? ' · ' + job.started_by : '') + what;
+            current.textContent = '';
+            eta.textContent = '';
+        }
+
+        stats.innerHTML = '';
+        [['оброблено', job.processed + ' / ' + job.total],
+         ['змінено', job.changed],
+         ['без змін', job.unchanged],
+         ['помилок', job.errors]].forEach(function (pair) {
+            var li = document.createElement('li');
+            li.innerHTML = '<span>' + pair[0] + '</span><b>' + pair[1] + '</b>';
+            stats.appendChild(li);
+        });
+
+        note.textContent = job.note || '';
+
+        if (job.errors_list && job.errors_list.length) {
+            errBox.hidden = false;
+            pick(panel, 'errors-count').textContent = job.errors;
+            var list = pick(panel, 'errors-list');
+            list.innerHTML = '';
+            job.errors_list.forEach(function (e) {
+                var li = document.createElement('li');
+                var a = document.createElement('a');
+                a.href = '/profile/' + e.profile_id;
+                a.className = 'fill_link';
+                a.textContent = e.name || e.profile_id;
+                li.appendChild(a);
+                var span = document.createElement('span');
+                span.className = 'job_error_reason';
+                span.textContent = e.reason;
+                li.appendChild(span);
+                list.appendChild(li);
+            });
+        } else {
+            errBox.hidden = true;
+        }
+        return running;
+    }
+
+    var timer = null;
+    function poll() {
+        fetch(STATUS_URL, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var anyRunning = false;
+                Object.keys(data.sources).forEach(function (key) {
+                    if (draw(key, data.sources[key])) { anyRunning = true; }
+                });
+                // поки щось іде - питаємо часто, коли все спинилось - рідко
+                clearTimeout(timer);
+                timer = setTimeout(poll, anyRunning ? 5000 : 25000);
+            })
+            .catch(function () {
+                clearTimeout(timer);
+                timer = setTimeout(poll, 10000);
+            });
+    }
+    poll();
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { clearTimeout(timer); poll(); }
+    });
+
+    // Підстраховка видимості. Поява блоків при прокручуванні ввімкнена
+    // класом reveal, але спостерігач у main.js бере не всі елементи з цим
+    // класом, а свій перелік селекторів. Варто там забути про новий блок -
+    // і він назавжди лишиться прозорим. Тож показуємо своє самі.
+    setTimeout(function () {
+        Array.prototype.forEach.call(
+            document.querySelectorAll('.job_panel.reveal, .job_history.reveal'),
+            function (el) { el.classList.add('in'); });
+    }, 700);
+})();
+</script>
+{% endblock %}

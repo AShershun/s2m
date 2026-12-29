@@ -15,5 +15,11 @@ urlpatterns = (
     path('report/export_xlsx/', login_required(views.export_xlsx), name="export_xlsx"),
     path('report/export5_xlsx/', login_required(views.export5_xlsx), name="export5_xlsx"),
     path('report/naukometria_xlsx/', login_required(views.naukometria_xlsx), name="naukometria_xlsx"),
-    path('scientists/update_scientists_records', login_required(views.update_scientists_records), name="update_scientists_records"),
+    path('scientists/update/', views.update_dashboard, name="update_dashboard"),
+    path('scientists/update/start', views.update_start, name="update_start"),
+    path('scientists/update/stop/<int:job_id>', views.update_stop, name="update_stop"),
+    path('scientists/update/status', views.update_status, name="update_status"),
+    path('scientists/update/probe', views.update_probe, name="update_probe"),
+    # стара адреса: веде на сторінку запусків, щоб збережені посилання не ламались
+    path('scientists/update_scientists_records', views.update_scientists_records, name="update_scientists_records"),
 )

@@ -1,274 +1,205 @@
 {% extends "base.html" %}{% block title %} Профіль {% endblock %} {% block headtitle %} Профіль {% endblock %} {% block content %}
 
+<div class="profile_page">
 
-<div class="profile_header">
-    <h4 class="profile_header_title">
-        <p class="profile_header_name">{{scientist.lastname_uk}} {{scientist.firstname_uk}} {{scientist.middlename_uk}}</p>
-        <p class="profile_header_name_en">{{scientist.lastname_en}} {{scientist.firstname_en}}</p>
-        <div class="profile_header_code">
-            <p class="profile_header_code_title">Код вченого:</p>
-            <p class="profile_header_code_id">{{scientist.profile_id}}</p>
-        </div>
-    </h4>
-    
-    <div class="profile_date_update">
-        <p class="profile_date_update_title">Оновлено:</p>
-        <div class="profile_date_update_data">
-            {{scientist.date_update}}
-            {% if user.is_authenticated %}
-            <form method="post" action="{% url 'profile' profile_id=scientist.profile_id %}">
-                {% csrf_token %}
-                <input type="submit" value="Оновити" class="profile_update_button">
-            </form>
-            {% endif %}
-        </div>
-        
-    </div>
-</div>
+    <div class="profile_header">
+        <h4 class="profile_header_title">
+            <p class="profile_header_name">{{scientist.lastname_uk}} {{scientist.firstname_uk}} {{scientist.middlename_uk}}</p>
+            <p class="profile_header_name_en">{{scientist.lastname_en}} {{scientist.firstname_en}}</p>
+            <div class="profile_header_code">
+                <p class="profile_header_code_title">Код вченого:</p>
+                <p class="profile_header_code_id">{{scientist.profile_id}}</p>
+            </div>
+        </h4>
 
-<hr class="dividing_line ">
-<div class="profile_main_info">
-    <ul class="profile_main_info_list">
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Інститут:</p>
-            <p class="profile_info_item_data">{{scientist.department.faculty.institute.title_institute}}</p>
-        </li>
-        <!-- <li class="profile_info_item">
-            <p class="profile_info_item_title">Факультет:</p>
-            <p class="profile_info_item_data">{{scientist.department.faculty.title_faculty}}</p>
-        </li> -->
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Кафедра:</p>
-            <p class="profile_info_item_data"><a href="{% url 'search' %}?&select=department&q={{scientist.department|urlencode}}&filter=fullname_up">{{scientist.department}}</a></p>
-        </li>
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Посада:</p>
-            <p class="profile_info_item_data">
-                {% if scientist.post == "" %} Немає {% else %} {{scientist.post}} {% endif %}
-            </p>
-        </li>
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Ступінь:</p>
-            <p class="profile_info_item_data">
-                {% if scientist.degree == None %} Немає {% else %} {{scientist.degree}} {% endif %}
-            </p>
-        </li>
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Звання:</p>
-            <p class="profile_info_item_data">
-                {% if scientist.rank == "" %} Немає {% else %} {{scientist.rank}} {% endif %}
-            </p>
-        </li>
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Спеціальність:</p>
-            <p class="profile_info_item_data">
-                {% if scientist.speciality.all %}
-                    {% for speciality in scientist.speciality.all %}
-                        <a href="{% url 'search' %}?&select=speciality&q={{speciality.speciality_title|urlencode}}&filter=fullname_up">{{speciality.speciality_code}} {{speciality.speciality_title}}</a>;
-                    {% endfor %}
-                {% else %}
-                    Немає
+        <div class="profile_date_update">
+            <p class="profile_date_update_title">Оновлено</p>
+            <div class="profile_date_update_data">
+                {{scientist.date_update}}
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'profile' profile_id=scientist.profile_id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="profile_update_button btn_refresh">
+                        <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3.5V9h-5.5"/></svg>
+                        Оновити
+                    </button>
+                </form>
                 {% endif %}
-            </p>
-        </li>
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">Ключові слова:</p>
-            <p class="profile_info_item_data">
-                {% if scientist.speciality.all %}
-                    {% for speciality in scientist.speciality.all %}
-                        {% for keyword in speciality.keyword.all %}
-                            <a href="{% url 'search' %}?&select=keyword&q={{keyword.keyword_title}}&filter=fullname_up ">{{keyword.keyword_title}}</a>;
+            </div>
+        </div>
+    </div>
+
+    <div class="profile_main_info profile_card_block">
+        <ul class="profile_main_info_list">
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">Інститут:</p>
+                <p class="profile_info_item_data">{{scientist.department.faculty.institute.title_institute}}</p>
+            </li>
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">Кафедра:</p>
+                <p class="profile_info_item_data"><a class="fill_link chip_1" href="{% url 'search' %}?&select=department&q={{scientist.department|urlencode}}&filter=fullname_up">{{scientist.department}}</a></p>
+            </li>
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">Посада:</p>
+                <p class="profile_info_item_data">
+                    {% if scientist.post == "" %} Немає {% else %} {{scientist.post}} {% endif %}
+                </p>
+            </li>
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">Ступінь:</p>
+                <p class="profile_info_item_data">
+                    {% if scientist.degree == None %} Немає {% else %} {{scientist.degree}} {% endif %}
+                </p>
+            </li>
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">Звання:</p>
+                <p class="profile_info_item_data">
+                    {% if scientist.rank == "" %} Немає {% else %} {{scientist.rank}} {% endif %}
+                </p>
+            </li>
+            <li class="profile_info_item">
+                <p class="profile_info_item_title">ORCID:</p>
+                <p class="profile_info_item_data">
+                    {% if scientist.orcid %}
+                        <a href="https://orcid.org/{{scientist.orcid}}" target="_blank" class="fill_link orcid_link">{{scientist.orcid}}</a>
+                    {% else %}
+                        <span class="metric_none">Немає</span>
+                    {% endif %}
+                </p>
+            </li>
+            <li class="profile_info_item profile_info_item_wide">
+                <p class="profile_info_item_title">Спеціальність:</p>
+                <p class="profile_info_item_data chip_list">
+                    {% if scientist.speciality.all %}
+                        {% for speciality in scientist.speciality.all %}
+                            <a class="fill_link {% cycle 'chip_1' 'chip_2' 'chip_3' %}" href="{% url 'search' %}?&select=speciality&q={{speciality.speciality_title|urlencode}}&filter=fullname_up">{{speciality.speciality_code}} {{speciality.speciality_title}}</a>
                         {% endfor %}
+                    {% else %}
+                        <span class="metric_none">Немає</span>
+                    {% endif %}
+                </p>
+            </li>
+            {% if keywords %}
+            <li class="profile_info_item profile_info_item_wide">
+                <p class="profile_info_item_title">Ключові слова:</p>
+                <p class="profile_info_item_data chip_list">
+                    {% for keyword in keywords %}
+                    <a class="fill_link {% cycle 'chip_2' 'chip_3' 'chip_1' %}" href="{% url 'search' %}?&select=keyword&q={{keyword.keyword_title|urlencode}}&filter=fullname_up">{{keyword.keyword_title}}</a>
                     {% endfor %}
-                {% else %}
-                    Немає
-                {% endif %}
-            </p>
-        </li>
-        <!--         
-        <li class="profile_info_item">
-            <p class="profile_info_item_title">E-mail:</p><a href="mailto:{{scientist.email}}" class="profile_info_item_data profile_scientific_info_link">{{scientist.email}}</a>
-        </li> -->
-<!--        <li class="profile_info_item">-->
-<!--            <p class="profile_info_item_title">Стан:</p>-->
-<!--            <p class="profile_info_item_data">{{scientist.work_state}}</p>-->
-<!--        </li>-->
-    </ul>
-</div>
-<hr class="dividing_line ">
-<div class="profile_scientific_info_block">
-    <div class="profile_info_item">
-        <p class="profile_info_item_title">ORCID:</p>
-        <a href="https://orcid.org/{{scientist.orcid}}" target="_blank" class="profile_info_item_data profile_scientific_info_link">{{scientist.orcid}}</a>
-    </div>
-    <div class="profile_scientific_info_indicators">
-        <ul class="profile_scientific_info_indicators_list">
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Google Scholar:</p>
-                {% if scientist.google_scholar == '' %} Немає {% else %}
-                <a href="https://scholar.google.com/citations?user={{scientist.google_scholar}}" target="_blank" class="profile_info_item_data profile_scientific_info_link">Посилання</a> {% endif %}
+                </p>
             </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">h index Google Scholar:</p>
-                <p class="profile_info_item_data">{{scientist.h_index_google_scholar}}</p>
-            </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Кількість публікацій:</p>
-                <p class="profile_info_item_data">{{scientist.google_scholar_count_pub}}</p>
-            </li>
-        </ul>
-        <ul class="profile_scientific_info_indicators_list">
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Publons:</p>
-                {% if scientist.publons == '' %} Немає {% else %}
-                <a href="https://www.webofscience.com/wos/author/record/{{scientist.publons}}" target="_blank" class="profile_info_item_data profile_scientific_info_link">{{scientist.publons}}</a> {% endif %}
-            </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">h index Web of Science:</p>
-                <p class="profile_info_item_data">{{scientist.h_index_publons}}</p>
-            </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Кількість публікацій:</p>
-                <p class="profile_info_item_data">{{scientist.publons_count_pub}}</p>
-            </li>
-        </ul>
-        <ul class="profile_scientific_info_indicators_list">
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Scopus ID:</p>
-                {% if scientist.scopusid == '' %} Немає {% else %}
-                <a href="https://www.scopus.com/authid/detail.uri?authorId={{scientist.scopusid}}" target="_blank" class="profile_info_item_data profile_scientific_info_link">{{scientist.scopusid}}</a> {% endif %}
-            </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">h index Scopus:</p>
-                <p class="profile_info_item_data">{{scientist.h_index_scopus}}</p>
-            </li>
-            <li class="profile_info_item">
-                <p class="profile_info_item_title">Кількість публікацій:</p>
-                <p class="profile_info_item_data">{{scientist.scopus_count_pub}}</p>
-            </li>
+            {% endif %}
         </ul>
     </div>
 
-    <div class="profile_scientific_info_chart">
-        <div class="profile_scientific_info_chart_block">
-            <div class="profile_scientific_info_chart_title">Рейтинг h index</div>
-            <div class="profile_scientific_info_chart_area">
-                <canvas class="rating_chart" id="h_index"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('h_index').getContext('2d');
-                    var label = ['Web of Science', 'Scopus', 'Google Scholar']
-                    var data = ['{{scientist.h_index_publons}}', '{{scientist.h_index_scopus}}', '{{scientist.h_index_google_scholar}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: true
-                                }],
-                                yAxes: [{
-                                    display: true,
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 1
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
-            </div>
+    <div class="profile_scientific_info_block">
+        <h5 class="profile_section_title">Наукометричні показники</h5>
+        <div class="profile_scientific_info_indicators">
+            <ul class="profile_scientific_info_indicators_list src_gs">
+                <li class="indicators_head"><i class="metric_dot"></i>Google Scholar</li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Профіль:</p>
+                    {% if scientist.google_scholar == '' %}<p class="profile_info_item_data metric_none">Немає</p>{% else %}
+                    <a href="https://scholar.google.com/citations?user={{scientist.google_scholar}}" target="_blank" class="fill_link">Посилання</a> {% endif %}
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">h index:</p>
+                    <p class="profile_info_item_data">{{scientist.h_index_google_scholar}}</p>
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Кількість публікацій:</p>
+                    <p class="profile_info_item_data">{{scientist.google_scholar_count_pub}}</p>
+                </li>
+            </ul>
+            <ul class="profile_scientific_info_indicators_list src_wos">
+                <li class="indicators_head"><i class="metric_dot"></i>Web of Science</li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Ідентифікатор:</p>
+                    {% if scientist.publons == '' %}<p class="profile_info_item_data metric_none">Немає</p>{% else %}
+                    <a href="https://www.webofscience.com/wos/author/record/{{scientist.publons}}" target="_blank" class="fill_link">{{scientist.publons}}</a> {% endif %}
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">h index:</p>
+                    <p class="profile_info_item_data">{{scientist.h_index_publons}}</p>
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Кількість публікацій:</p>
+                    <p class="profile_info_item_data">{{scientist.publons_count_pub}}</p>
+                </li>
+            </ul>
+            <ul class="profile_scientific_info_indicators_list src_scopus">
+                <li class="indicators_head"><i class="metric_dot"></i>Scopus</li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Scopus ID:</p>
+                    {% if scientist.scopusid == '' %}<p class="profile_info_item_data metric_none">Немає</p>{% else %}
+                    <a href="https://www.scopus.com/authid/detail.uri?authorId={{scientist.scopusid}}" target="_blank" class="fill_link">{{scientist.scopusid}}</a> {% endif %}
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">h index:</p>
+                    <p class="profile_info_item_data">{{scientist.h_index_scopus}}</p>
+                </li>
+                <li class="profile_info_item">
+                    <p class="profile_info_item_title">Кількість публікацій:</p>
+                    <p class="profile_info_item_data">{{scientist.scopus_count_pub}}</p>
+                </li>
+            </ul>
         </div>
-        <div class="profile_scientific_info_chart_block">
-            <div class="profile_scientific_info_chart_title">Рейтинг кількості публікацій</div>
-            <div class="profile_scientific_info_chart_area">
-                <canvas class="rating_chart" id="count_pub"></canvas>
-                <script type="text/javascript">
-                    //    'Google Scholar',
-                    //    '{{scientist.google_scholar_count_pub}}',
-                    var a = document.getElementById('count_pub').getContext('2d');
-                    var label = ['Web of Science', 'Scopus']
-                    var data = ['{{scientist.publons_count_pub}}', '{{scientist.scopus_count_pub}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: true
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 20
-                                    }
-                                }]
-                            }
 
-                        }
-                    });
-                </script>
+        <div class="profile_scientific_info_chart">
+            <div class="profile_scientific_info_chart_block">
+                <div class="profile_scientific_info_chart_title">Рейтинг h index</div>
+                <div class="profile_scientific_info_chart_area">
+                    <canvas class="rating_chart"
+                            id="h_index"
+                            data-step="1"
+                            data-xaxis="true"
+                            data-labels='["Web of Science", "Scopus", "Google Scholar"]'
+                            data-values='["{{ scientist.h_index_publons|escapejs }}", "{{ scientist.h_index_scopus|escapejs }}", "{{ scientist.h_index_google_scholar|escapejs }}"]'></canvas>
+                </div>
+            </div>
+            <div class="profile_scientific_info_chart_block">
+                <div class="profile_scientific_info_chart_title">Рейтинг кількості публікацій</div>
+                <div class="profile_scientific_info_chart_area">
+                    <canvas class="rating_chart"
+                            id="count_pub"
+                            data-step="20"
+                            data-xaxis="true"
+                            data-labels='["Web of Science", "Scopus"]'
+                            data-values='["{{ scientist.publons_count_pub|escapejs }}", "{{ scientist.scopus_count_pub|escapejs }}"]'></canvas>
+                </div>
             </div>
         </div>
     </div>
-</div>
-{% if scientist.publicationwos_set.all or scientist.publicationscopus_set.all %}
-<div class="profile_publication_info">
-    <h5 class="profile_publication_info_title">Публікації</h5>
-    {% if scientist.publicationwos_set.all %}
-    <div class="profile_publication_info_block">
-        <h6 class="profile_publication_info_block_title">Web of Science</h6>
-        <p class="profile_publication_info_data">
-            {% for pubs_wos in scientist.publicationwos_set.all %}
-                <p class="profile_publication_info_item">
-                    {{forloop.counter}}. {{pubs_wos.publication_title}}
-                </p>
-            {% endfor %}
-        </p>
+
+    {% if scientist.publicationwos_set.all or scientist.publicationscopus_set.all %}
+    <div class="profile_publication_info">
+        <h5 class="profile_publication_info_title">Публікації</h5>
+        {% if scientist.publicationwos_set.all %}
+        <div class="profile_publication_info_block">
+            <h6 class="profile_publication_info_block_title">Web of Science</h6>
+            <div class="profile_publication_info_data">
+                {% for pubs_wos in scientist.publicationwos_set.all %}
+                    <p class="profile_publication_info_item">
+                        {{forloop.counter}}. {{pubs_wos.publication_title}}
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% if scientist.publicationscopus_set.all %}
+        <div class="profile_publication_info_block">
+            <h6 class="profile_publication_info_block_title">Scopus</h6>
+            <div class="profile_publication_info_data">
+                {% for pubs_scopus in scientist.publicationscopus_set.all %}
+                    <p class="profile_publication_info_item">
+                        {{forloop.counter}}. {{pubs_scopus.publication_title}}
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
-    {% else %}
     {% endif %}
-{% if scientist.publicationscopus_set.all %}
-    <div class="profile_publication_info_block">
-        <h6 class="profile_publication_info_block_title">Scopus</h6>
-        <p class="profile_publication_info_data">
-            {% for pubs_scopus in scientist.publicationscopus_set.all %}
-                <p class="profile_publication_info_item">
-                    {{forloop.counter}}. {{pubs_scopus.publication_title}}
-                </p>
-            {% endfor %}
-        </p>
-    </div>
-    {% else %}
-    {% endif %}
+
 </div>
-{% else %}
-{% endif %}
 {% endblock %}

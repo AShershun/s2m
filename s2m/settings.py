@@ -124,7 +124,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'uk-UA'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Kiev'
 
 DATETIME_FORMAT = '%Y-%m-%d%H:%M:%S'
 
@@ -152,3 +152,21 @@ STATIC_URL = '/static/'
 # о посетителе не раскрывается. Такое же значение сейчас используют
 # браузеры по умолчанию.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+
+# Із DEBUG=False Django за замовчуванням нікуди не пише трасування помилок,
+# тому 500-ту доводиться шукати наосліп. Виводимо їх у лог контейнера.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {'format': '[{asctime}] {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'verbose'},
+    },
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+        'app': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}

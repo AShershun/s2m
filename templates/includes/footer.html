@@ -1,101 +1,50 @@
 {% block footer %} {% load static%}
-
-<footer class="footer">
-    <div class="footer_block">
-        <div class="footer_nav_block">
-            <div class="footer_nav_logo_block">
-                <div class="footer_nav_main">
-                    <a href="https://ontu.edu.ua/" target="_blank_" class="footer_nav_main_logo_link">
-                        <img src="{% static 'assets/icons/onaft_logo.png' %}" alt="ONTU logo" class="footer_nav_main_logo">
-                    </a>
-                    <a href="https://library.ontu.edu.ua/" target="_blank_" class="footer_nav_main_logo_link">
-                        <img src="{% static 'assets/icons/lib_logo.png' %}" alt="NTB logo" class="footer_nav_main_logo">
-                    </a>
-                    <a href="https://kci.ontu.edu.ua/uk/" target="_blank_" class="footer_nav_main_logo_link">
-                        <img src="{% static 'assets/icons/censci_logo.png' %}" alt="CenSci logo" class="footer_nav_main_logo">
-                    </a>
-                </div>
-                <div class="footer_nav_social_network">
-                    <a href="https://www.facebook.com/CenSciONTU" target="_blank_" class="footer_nav_social_network_logo_link">
-                        <img src="{% static 'assets/icons/facebook.svg' %}" alt="facebook logo" class="footer_nav_social_network_logo">
-                    </a>
-                    <a href="https://t.me/LibONAFT" target="_blank_" class="footer_nav_social_network_logo_link">
-                        <img src="{% static 'assets/icons/telegram.svg' %}" alt="telegramgit  logo" class="footer_nav_social_network_logo">
-                    </a>
-                    <a href="https://www.instagram.com/need2know.ontu/" target="_blank_" class="footer_nav_social_network_logo_link">
-                        <img src="{% static 'assets/icons/instagram.svg' %}" alt="instagram logo" class="footer_nav_social_network_logo">
-                    </a>
-                    <a href="https://www.youtube.com/channel/UC4n9Z-5en90CRlSmgmgSmbQ" target="_blank_" class="footer_nav_social_network_logo_link">
-                        <img src="{% static 'assets/icons/youtube.svg' %}" alt="youtube logo" class="footer_nav_social_network_logo">
-                    </a>
-                </div>
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <a href="/" class="footer-brand-top">
+                <img src="{% static 'assets/icons/s2m_logo.png' %}" alt="S2M logo">
+                <span><b>S<span class="brand_two">2</span>M</b><i>Science to Metrics</i></span>
+            </a>
+            <div class="footer-logos">
+                <a href="https://ontu.edu.ua/" target="_blank_"><img src="{% static 'assets/icons/onaft_logo.png' %}" class="logo_ontu" alt="ONTU logo"></a>
+                <a href="https://library.ontu.edu.ua/" target="_blank_"><img src="{% static 'assets/icons/lib_logo.png' %}" alt="NTB logo"></a>
+                <a href="https://kci.ontu.edu.ua/uk/" target="_blank_"><img src="{% static 'assets/icons/censci_logo.png' %}" alt="CenSci logo"></a>
             </div>
-            <div class="footer_nav_menu">
-                <h6 class="footer_nav_title">Меню</h6>
-                <ul class="footer_nav_menu_list footer_nav_list">
-                    <li class="footer_nav_item">
-                        <a href="/" class="footer_nav_menu_link">Головна</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="/scientists" class="footer_nav_menu_link">Пошук</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="/report" class="footer_nav_menu_link">Звіти</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="/information" class="footer_nav_menu_link">Довідка</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="{% url 'login'%}" class="footer_nav_menu_link">Авторизація</a>
-                    </li>
-                </ul>
-            </div>
-            <div class="footer_nav_useful_block">
-                <h6 class="footer_nav_title">Користні посилання</h6>
-                <ul class="footer_nav_list">
-                    <li class="footer_nav_item">
-                        <a href="https://kci.ontu.edu.ua/uk/pages/indexing" target="_blank_" class="footer_nav_menu_link">Наукові бази</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="https://4ref.ontu.edu.ua" target="_blank_" class="footer_nav_menu_link">ONTU4ref</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="https://need2know.ontu.edu.ua/" target="_blank_" class="footer_nav_menu_link">Need2Know</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="https://webofknowledge.com" target="_blank_" class="footer_nav_menu_link">Web of Science</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="https://www.scopus.com/" target="_blank_" class="footer_nav_menu_link">Scopus</a>
-                    </li>
-                </ul>
-            </div>
-            <div class="footer_nav_contact_info">
-                <h6 class="footer_nav_title">Контактна інформація</h6>
-                <ul class="footer_nav_list">
-                    <li class="footer_nav_item">
-                        <p class="footer_nav_contact">Україна, 65039,</p>
-                    </li>
-                    <li class="footer_nav_item">
-                        <p class="footer_nav_contact">м. Одеса, вул. Канатна, 112</p>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="tel:+38(048)712‐41‐88" class="footer_nav_contact contact_data"><img src="{% static 'assets/icons/phone.svg' %}" alt="phone" class="footer_nav_contact_logo"> +38(048)712‐41‐88</a>
-                    </li>
-                    <li class="footer_nav_item">
-                        <a href="mailto:index@onaft.edu.ua" class="footer_nav_contact contact_data"><img src="{% static 'assets/icons/mail.svg' %}" alt="mail" class="footer_nav_contact_logo"> index@onaft.edu.ua</a>
-                    </li>
-                </ul>
+            <div class="footer-social">
+                <a href="https://www.facebook.com/CenSciONTU" target="_blank_"><img src="{% static 'assets/icons/facebook.svg' %}" alt="facebook"></a>
+                <a href="https://t.me/LibONAFT" target="_blank_"><img src="{% static 'assets/icons/telegram.svg' %}" alt="telegram"></a>
+                <a href="https://www.instagram.com/need2know.ontu/" target="_blank_"><img src="{% static 'assets/icons/instagram.svg' %}" alt="instagram"></a>
+                <a href="https://www.youtube.com/channel/UC4n9Z-5en90CRlSmgmgSmbQ" target="_blank_"><img src="{% static 'assets/icons/youtube.svg' %}" alt="youtube"></a>
             </div>
         </div>
-        <hr class="dividing_line_footer">
-        <div class="footer_copyright">
-            <div class="footer_copyright_text">
-                <p>Created by Oleksandr Shershun, Zhanna Titurenko <a class="footer_copyright_text" href="{% url 'admin:index'%}">©</a> ONTULibrary, {% now 'Y' %}. All rights reserved. </p>
-            </div>
-            <img src="{% static 'assets/icons/s2m_logo.png' %}" class="footer_copyright_logo">
+
+        <div class="footer-col">
+            <h6>Корисні посилання</h6>
+            <ul>
+                <li><a href="https://kci.ontu.edu.ua/uk/pages/indexing" target="_blank_">Наукові бази</a></li>
+                <li><a href="https://4ref.ontu.edu.ua" target="_blank_">ONTU4ref</a></li>
+                <li><a href="https://need2know.ontu.edu.ua/" target="_blank_">Need2Know</a></li>
+                <li><a href="https://webofknowledge.com" target="_blank_">Web of Science</a></li>
+                <li><a href="https://www.scopus.com/" target="_blank_">Scopus</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-col footer-contact">
+            <h6>Контактна інформація</h6>
+            <ul>
+                <li>Україна, 65039, м. Одеса, вул. Канатна, 112</li>
+                <li><a href="tel:+38(048)712‐41‐88" class="contact_data"><img src="{% static 'assets/icons/phone.svg' %}" alt="phone"> +38 (048) 712‐41‐88</a></li>
+                <li><a href="mailto:index@onaft.edu.ua" class="contact_data"><img src="{% static 'assets/icons/mail.svg' %}" alt="mail"> index@onaft.edu.ua</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="footer-bar">
+        <div class="footer-bar-inner">
+            <p>Created by Oleksandr Shershun, Zhanna Titurenko <a href="{% url 'admin:index'%}">©</a> ONTULibrary, {% now 'Y' %}. All rights reserved.</p>
+            <img src="{% static 'assets/icons/s2m_logo.png' %}" class="footer-bar-logo" alt="S2M">
         </div>
     </div>
 </footer>
-
 {% endblock %}

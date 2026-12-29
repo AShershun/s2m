@@ -2,13 +2,13 @@
 <div class="search_block">
     <form class="search_form" action="{% url 'search'  %}" method="GET">
         {% csrf_token %}
-        <div class="search_block">
+        <div class="search_bar">
             <span class="search_item search_select">
 <!--             Select created in forms.py -->
                 {{ form.select }}
             </span>
-            <input class="search_item search_field" type="search" name="q" placeholder="Пошук">
-            <button class="search_item button_icon search_button_submit" type="submit"></button>
+            <input class="search_item search_field" type="search" name="q" placeholder="Введіть запит" value="{{ request.GET.q }}">
+            <button class="search_item button_icon search_button_submit" type="submit" aria-label="Знайти"></button>
         </div>
         <hr class="dividing_line ">
         <div class="search_filter_block">
@@ -32,9 +32,10 @@
     </form>
     {% if user.is_authenticated %}
     <div class="update_button_block">
-        <a href="{% url 'update_scientists_records' %}" class="functional_link">
-            <button class="main_button update_scientists">
-                Оновити
+        <a href="{% url 'update_dashboard' %}" class="functional_link">
+            <button class="main_button update_scientists btn_refresh">
+                <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3.5V9h-5.5"/></svg>
+                Оновлення даних
             </button>
         </a>
     </div>
@@ -42,7 +43,7 @@
 </div>
 
 <hr class="dividing_line "> {% for scientist in scientist_list %}
-<div class="profile_card">
+<div class="profile_card {% cycle 'accent_1' 'accent_2' 'accent_3' %}">
     <div class="profile_card_main_layer">
         <a href="{% url 'profile' scientist.profile_id %}">
             <div class="profile_card_header">
@@ -98,41 +99,50 @@
                 </ul>
             </div>
             <div class="profile_card_info_scientific">
-                <ul class="profile_card_info_list">
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">ORCID:</p>
-                        <a href="https://orcid.org/{{scientist.orcid}}" target="_blank" class="profile_card_info_list_item_data profile_scientific_info_link">{{scientist.orcid}}</a>
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">Google Scholar: </p>
-                        {% if scientist.google_scholar == '' %} Немає {% else %}
-                        <a href="https://scholar.google.com/citations?user={{scientist.google_scholar}}" target="_blank" class="profile_card_info_list_item_data profile_scientific_info_link">Посилання</a> {% endif %}
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">h index Google Scholar:</p>
-                        <p class="profile_card_info_list_item_data">{{scientist.h_index_google_scholar}}</p>
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">Web of Science: </p>
-                        {% if scientist.publons == '' %} Немає {% else %}
-                        <a href="https://publons.com/researcher/{{scientist.publons}}" target="_blank" class="profile_card_info_list_item_data profile_scientific_info_link">{{scientist.publons}}</a> {% endif %}
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">h index Web of Science:</p>
-                        <p class="profile_card_info_list_item_data">
-                            {% if scientist.publons == 0 %} Немає {% else %} {{scientist.h_index_publons}} {% endif %}
-                        </p>
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">Scopus ID:</p>
-                        {% if scientist.scopusid == '' %} Немає {% else %}
-                        <a href="https://www.scopus.com/authid/detail.uri?authorId={{scientist.scopusid}}" target="_blank" class="profile_card_info_list_item_data profile_scientific_info_link">{{scientist.scopusid}}</a> {% endif %}
-                    </li>
-                    <li class="profile_card_info_list_item">
-                        <p class="profile_card_info_list_item_title">h index Scopus:</p>
-                        <p class="profile_card_info_list_item_data">{{scientist.h_index_scopus}}</p>
-                    </li>
-                </ul>
+                <div class="metric_orcid">
+                    <span class="metric_orcid_label">ORCID</span>
+                    {% if scientist.orcid %}
+                    <a href="https://orcid.org/{{scientist.orcid}}" target="_blank" class="metric_id metric_orcid_id">{{scientist.orcid}}</a>
+                    {% else %}
+                    <span class="metric_none">Немає</span>
+                    {% endif %}
+                </div>
+
+                <div class="metric_group src_gs">
+                    <span class="metric_src"><i class="metric_dot"></i>Google Scholar</span>
+                    <span class="metric_vals">
+                        {% if scientist.google_scholar == '' %}
+                        <span class="metric_none">Немає</span>
+                        {% else %}
+                        <a href="https://scholar.google.com/citations?user={{scientist.google_scholar}}" target="_blank" class="metric_id">Посилання</a>
+                        {% endif %}
+                        <span class="metric_h" title="h index Google Scholar"><em>h</em>{{scientist.h_index_google_scholar}}</span>
+                    </span>
+                </div>
+
+                <div class="metric_group src_wos">
+                    <span class="metric_src"><i class="metric_dot"></i>Web of Science</span>
+                    <span class="metric_vals">
+                        {% if scientist.publons == '' %}
+                        <span class="metric_none">Немає</span>
+                        {% else %}
+                        <a href="https://www.webofscience.com/wos/author/record/{{scientist.publons}}" target="_blank" class="metric_id">{{scientist.publons}}</a>
+                        {% endif %}
+                        <span class="metric_h" title="h index Web of Science"><em>h</em>{{scientist.h_index_publons}}</span>
+                    </span>
+                </div>
+
+                <div class="metric_group src_scopus">
+                    <span class="metric_src"><i class="metric_dot"></i>Scopus</span>
+                    <span class="metric_vals">
+                        {% if scientist.scopusid == '' %}
+                        <span class="metric_none">Немає</span>
+                        {% else %}
+                        <a href="https://www.scopus.com/authid/detail.uri?authorId={{scientist.scopusid}}" target="_blank" class="metric_id">{{scientist.scopusid}}</a>
+                        {% endif %}
+                        <span class="metric_h" title="h index Scopus"><em>h</em>{{scientist.h_index_scopus}}</span>
+                    </span>
+                </div>
             </div>
         </div>
     </div>

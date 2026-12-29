@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.db import models
 from django.urls.base import reverse
+from django.utils import timezone
 
 
 class Institute(models.Model):
@@ -287,3 +290,122 @@ class WorkState(models.Model):
 
     def __str__(self):
         return '%s' % self.title_work_state
+
+class UpdateJob(models.Model):
+    """Один запуск оновлення: хто, коли, що саме і як просувається.
+
+    Стан лежить у базі, а не в пам'яті процесу, тому сторінку можна
+    перезавантажити чи закрити - прогрес не губиться. Воркерів три,
+    і кожен бачить ту саму картину.
+    """
+    SOURCES = (
+        ('scopus', 'Scopus'),
+        ('scholar', 'Google Scholar'),
+        ('wos', 'Web of Science'),
+    )
+    STATUSES = (
+        ('running', 'Виконується'),
+        ('done', 'Завершено'),
+        ('stopped', 'Зупинено'),
+        ('blocked', 'Зупинено через відмови'),
+        ('failed', 'Збій'),
+        ('lost', 'Перервано'),
+    )
+
+    STAGES = (
+        ('', ''),
+        ('quick', 'h-індекс усім'),
+        ('tail', 'кількість публікацій'),
+    )
+
+    id_job = models.AutoField(primary_key=True)
+    source = models.CharField('Джерело', max_length=20, choices=SOURCES)
+    stage = models.CharField('Прохід', max_length=10, choices=STAGES, blank=True, default='')
+    status = models.CharField('Стан', max_length=20, choices=STATUSES, default='running')
+    total = models.IntegerField('Усього', default=0)
+    processed = models.IntegerField('Оброблено', default=0)
+    changed = models.IntegerField('Змінено', default=0)
+    unchanged = models.IntegerField('Без змін', default=0)
+    errors = models.IntegerField('Помилок', default=0)
+    batch_size = models.IntegerField('Розмір порції', default=0)
+    current_name = models.CharField('Зараз обробляється', max_length=250, blank=True, default='')
+    note = models.TextField('Примітка', blank=True, default='')
+    started_by = models.CharField('Запустив', max_length=150, blank=True, default='')
+    started = models.DateTimeField('Початок', default=timezone.now)
+    heartbeat = models.DateTimeField('Ознака життя', default=timezone.now)
+    finished = models.DateTimeField('Кінець', null=True, blank=True)
+    stop_requested = models.BooleanField('Попросили зупинити', default=False)
+    # Заповнюється, коли запуск перервався через вимкнення сервера і його
+    # підхопив наступний: так видно весь ланцюжок, а не обрубок.
+    resumed_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                     db_column='resumed_from', related_name='continued_by',
+                                     verbose_name='Продовжує запуск')
+
+    class Meta:
+        managed = False
+        db_table = 'update_job'
+        ordering = ('-started',)
+        verbose_name = 'Оновлення наукометрії'
+        verbose_name_plural = 'Оновлення наукометрії'
+
+    def __str__(self):
+        return '%s %s (%s)' % (self.get_source_display(), self.started, self.status)
+
+    @property
+    def is_alive(self):
+        """Чи справді процес живий.
+
+        Контейнер могли перезапустити посеред роботи - тоді рядок навіки
+        лишився б у стані 'running'. Вважаємо живим, якщо ознака життя
+        свіжіша за три хвилини.
+        """
+        if self.status != 'running':
+            return False
+        return (timezone.now() - self.heartbeat).total_seconds() < 180
+
+    @property
+    def percent(self):
+        if not self.total:
+            return 0
+        return int(round(100.0 * self.processed / self.total))
+
+    @property
+    def seconds_left(self):
+        """Скільки ще йти, за власним темпом цього запуску.
+
+        Рахуємо не за сталою паузою, а за тим, скільки часу насправді
+        пішло на вже оброблених: так прогноз сам підлаштовується, якщо
+        трапляються важкі профілі або сервер гальмує.
+        """
+        if self.status != 'running' or not self.total or self.processed < 2:
+            return None
+        spent = (timezone.now() - self.started).total_seconds()
+        if spent <= 0:
+            return None
+        return int(spent / self.processed * (self.total - self.processed))
+
+    @property
+    def eta(self):
+        left = self.seconds_left
+        if left is None:
+            return None
+        return timezone.now() + timedelta(seconds=left)
+
+
+class UpdateJobError(models.Model):
+    """Науковець, на якому оновлення спіткнулось, і чому саме."""
+    id_error = models.AutoField(primary_key=True)
+    job = models.ForeignKey('UpdateJob', on_delete=models.CASCADE, db_column='job_id',
+                            related_name='error_list', verbose_name='Запуск')
+    profile_id = models.CharField('Код', max_length=8, blank=True, default='')
+    name = models.CharField('Науковець', max_length=250, blank=True, default='')
+    reason = models.TextField('Причина', blank=True, default='')
+
+    class Meta:
+        managed = False
+        db_table = 'update_job_error'
+        verbose_name = 'Помилка оновлення'
+        verbose_name_plural = 'Помилки оновлення'
+
+    def __str__(self):
+        return '%s: %s' % (self.name, self.reason[:60])

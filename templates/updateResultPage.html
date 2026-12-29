@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% block title %} Оновлення даних {% endblock %} {% block headtitle %} Оновлення даних {% endblock %} {% block content %}
+
+<div class="profile_page">
+
+    <div class="profile_header">
+        <h4 class="profile_header_title">
+            <p class="profile_header_name">{{scientist.lastname_uk}} {{scientist.firstname_uk}} {{scientist.middlename_uk}}</p>
+            <p class="profile_header_name_en">
+                {% if status == 'ok' %}Дані оновлено{% elif status == 'partial' %}Оновлено частково. Джерел із помилкою: {{ failed_count }}{% else %}Жодне джерело не вдалося оновити{% endif %}
+            </p>
+            <div class="profile_header_code">
+                <p class="profile_header_code_title">Код вченого:</p>
+                <p class="profile_header_code_id">{{scientist.profile_id}}</p>
+            </div>
+        </h4>
+
+        <div class="profile_date_update">
+            <a href="{% url 'profile' profile_id=scientist.profile_id %}" class="main_button btn_back">
+                <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+                До профілю
+            </a>
+        </div>
+    </div>
+
+    <div class="update_result_list">
+        {% for r in results %}
+        <div class="update_result {{ r.css }}{% if r.ok %} is_ok{% elif r.skipped %} is_skip{% else %} is_fail{% endif %}">
+            <div class="update_result_head">
+                <i class="metric_dot"></i>
+                <span class="update_result_source">{{ r.source }}</span>
+                {% if r.ident %}<span class="update_result_ident">{{ r.ident }}</span>{% endif %}
+                <span class="update_result_badge">
+                    {% if r.ok %}Оновлено{% elif r.skipped %}Пропущено{% else %}Помилка{% endif %}
+                </span>
+            </div>
+
+            {% if r.changes %}
+            <ul class="update_result_changes">
+                {% for c in r.changes %}
+                <li class="update_result_change">
+                    <span class="update_result_change_label">{{ c.label }}</span>
+                    <span class="update_result_change_was">{{ c.was }}</span>
+                    <span class="update_result_change_arrow">→</span>
+                    <span class="update_result_change_now{% if c.was != c.now %} is_new{% endif %}">{{ c.now }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            {% if r.error %}<p class="update_result_error">{{ r.error }}</p>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

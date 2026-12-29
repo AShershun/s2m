@@ -1,17 +1,25 @@
 import pandas as pd
 import scholarly, openpyxl
 
-from datetime import datetime
+import os
+import subprocess
+import sys
+
+from datetime import datetime, timedelta
 from .forms import *
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 from django.views.generic.base import View
 from django.db.models.functions import Concat
 from django.db.models import F, Value
-from .models import Scientist
+from .models import Scientist, UpdateJob, UpdateJobError
 from openpyxl.styles import Alignment, Font, Border
 from pybliometrics.scopus import *
 from wos import *
@@ -114,8 +122,8 @@ class Search(ListView):
 
     def get_queryset(self):
         queryset = Scientist.objects.filter(draft=False)
-        q = self.request.GET.get("q")
-        select = self.request.GET.get('select')
+        q = self.request.GET.get("q") or ""
+        select = self.request.GET.get('select') or 'fullname'
         filter_dropdown_menu = self.request.GET.get('filter')
 
         filter_mapping = {
@@ -129,15 +137,27 @@ class Search(ListView):
             'sh_down': '-h_index_scopus',
         }
 
-        if "fullname" in select:
+        # Поле, за яким шукаємо, для кожного пункту випадаючого списку.
+        # Доти тут оброблялися лише ПІБ і кафедра, а спеціальність та ключове
+        # слово мовчки потрапляли у гілку кафедри й не знаходили нічого.
+        search_mapping = {
+            'department': 'department__title_department__icontains',
+            'speciality': 'speciality__speciality_title__icontains',
+            'keyword': 'speciality__keyword__keyword_title__icontains',
+        }
+        sort_field = filter_mapping.get(filter_dropdown_menu, 'lastname_uk')
+
+        if 'fullname' in select:
             queryset = queryset.annotate(
                 fullname_uk=Concat(F('lastname_uk'), Value(' '), F('firstname_uk'), Value(' '), F('middlename_uk'))
-            ).filter(fullname_uk__icontains=q).order_by(filter_mapping.get(filter_dropdown_menu, 'lastname_uk'))
+            ).filter(fullname_uk__icontains=q)
         else:
-            sort_field = filter_mapping.get(filter_dropdown_menu, 'lastname_uk')
-            queryset = queryset.filter(department__title_department__icontains=q).order_by(sort_field)
+            lookup = search_mapping.get(select, search_mapping['department'])
+            # зв'язки «багато до багатьох» дублюють науковця на кожен збіг,
+            # тому distinct() - інакше одна людина трапиться в списку кілька разів
+            queryset = queryset.filter(**{lookup: q}).distinct()
 
-        return queryset
+        return queryset.order_by(sort_field)
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
@@ -148,47 +168,245 @@ class Search(ListView):
         return context
 
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+SOURCE_TITLES = {
+    'scopus': u'Scopus',
+    'scholar': u'Google Scholar',
+    'wos': u'Web of Science',
+}
+SOURCE_CSS = {
+    'scopus': 'src_scopus',
+    'scholar': 'src_gs',
+    'wos': 'src_wos',
+}
+
+
+def reap_lost_jobs():
+    """Прибирає запуски, що лишились 'running' після перезапуску контейнера.
+
+    Процес пише ознаку життя після кожного науковця. Якщо її немає понад
+    три хвилини, живого процесу вже точно немає.
+    """
+    UpdateJob.objects.filter(status='running',
+                             heartbeat__lt=timezone.now() - timedelta(minutes=3)).update(
+        status='lost',
+        finished=timezone.now(),
+        current_name='',
+        note=u'Запуск перервано: процес зник. Найімовірніше, перезапустили контейнер. '
+             u'Усе, що встигло оновитись, у базі лишилось.')
+
+
+def human_span(seconds):
+    """«2 дн 4 год», «40 хв» - коротко і без зайвої точності."""
+    if seconds is None:
+        return ''
+    minutes = int(round(seconds / 60.0))
+    if minutes < 1:
+        return u'менш як хвилина'
+    if minutes < 60:
+        return u'%d хв' % minutes
+    hours, rest = divmod(minutes, 60)
+    if hours < 24:
+        return u'%d год %d хв' % (hours, rest) if rest else u'%d год' % hours
+    days, hours = divmod(hours, 24)
+    return u'%d дн %d год' % (days, hours) if hours else u'%d дн' % days
+
+
+def job_to_dict(job):
+    if job is None:
+        return None
+    eta = job.eta
+    return {
+        'id': job.pk,
+        'source': job.source,
+        'stage': job.stage,
+        'stage_text': job.get_stage_display() or '',
+        'left': human_span(job.seconds_left),
+        'eta': timezone.localtime(eta).strftime('%d.%m.%Y %H:%M') if eta else '',
+        'status': job.status,
+        'status_text': job.get_status_display(),
+        'alive': job.is_alive,
+        'total': job.total,
+        'processed': job.processed,
+        'changed': job.changed,
+        'unchanged': job.unchanged,
+        'errors': job.errors,
+        'percent': job.percent,
+        'current': job.current_name,
+        'note': job.note,
+        'started_by': job.started_by,
+        'started': timezone.localtime(job.started).strftime('%d.%m.%Y %H:%M'),
+        'finished': (timezone.localtime(job.finished).strftime('%d.%m.%Y %H:%M')
+                     if job.finished else ''),
+        'resumed_from': job.resumed_from_id or 0,
+        'errors_list': [{'profile_id': e.profile_id, 'name': e.name, 'reason': e.reason}
+                        for e in job.error_list.all()[:60]],
+    }
+
+
+def source_panels():
+    """Скільки науковців узагалі має ідентифікатор кожної бази і коли їх чіпали."""
+    from app.management.commands.update_metrics import (
+        PAGE_SIZE, QUICK_PAUSE, TAIL_PAUSE)
+
+    base = Scientist.objects.filter(draft=False)
+    fields = {'scopus': 'scopusid', 'scholar': 'google_scholar', 'wos': 'publons'}
+    panels = []
+    for key in ('scholar', 'scopus', 'wos'):
+        qs = base.exclude(**{fields[key]: ''}).exclude(**{'%s__isnull' % fields[key]: True})
+        oldest = qs.order_by('date_update').values_list('date_update', flat=True).first()
+        have = qs.count()
+        panel = {
+            'key': key,
+            'title': SOURCE_TITLES[key],
+            'css': SOURCE_CSS[key],
+            'have': have,
+            'oldest': oldest,
+            'job': UpdateJob.objects.filter(source=key).first(),
+        }
+        if key == 'scholar':
+            # великі профілі - ті, чий список статей не вміщається
+            # в одну сторінку: саме вони коштують зайвих звернень
+            heavy = qs.filter(google_scholar_count_pub__gte=PAGE_SIZE).count()
+            panel['heavy'] = heavy
+            panel['light'] = have - heavy
+            panel['quick_span'] = human_span(have * QUICK_PAUSE)
+            panel['tail_span'] = human_span(heavy * TAIL_PAUSE)
+        panels.append(panel)
+    return panels
+
+
+@login_required(login_url='/accounts/login/')
+def update_dashboard(request):
+    """Сторінка, з якої запускають оновлення і дивляться, як воно йде."""
+    reap_lost_jobs()
+    return render(request, 'updatePage.html', {
+        'panels': source_panels(),
+        'history': UpdateJob.objects.all()[:12],
+        'default_batch': 0,
+    })
+
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def update_start(request):
+    source = request.POST.get('source')
+    if source not in SOURCE_TITLES:
+        messages.error(request, u'Невідоме джерело даних.')
+        return redirect('update_dashboard')
+
+    reap_lost_jobs()
+    if any(j.is_alive for j in UpdateJob.objects.filter(source=source, status='running')):
+        messages.info(request, u'Оновлення %s уже виконується.' % SOURCE_TITLES[source])
+        return redirect('update_dashboard')
+
+    try:
+        limit = max(0, int(request.POST.get('limit') or 0))
+    except ValueError:
+        limit = 0
+
+    stage = request.POST.get('stage') or ''
+    if source != 'scholar':
+        stage = ''
+    elif stage not in ('quick', 'tail'):
+        stage = 'quick'
+
+    job = UpdateJob.objects.create(source=source, stage=stage, batch_size=limit,
+                                   started_by=request.user.get_username())
+
+    # Окремий процес, а не потік: так оновлення переживе і перезапуск
+    # воркера gunicorn, і закриту сторінку.
+    command = [sys.executable, os.path.join(BASE_DIR, 'manage.py'), 'update_metrics',
+               '--source', source, '--limit', str(limit), '--job', str(job.pk)]
+    if stage:
+        command += ['--stage', stage]
+    log = open(os.path.join(BASE_DIR, 'update_jobs.log'), 'ab')
+    subprocess.Popen(command, cwd=BASE_DIR, stdout=log, stderr=subprocess.STDOUT,
+                     start_new_session=True, close_fds=True)
+
+    what = SOURCE_TITLES[source]
+    if stage:
+        what = u'%s (%s)' % (what, job.get_stage_display())
+    if limit:
+        messages.success(request, u'Запущено оновлення %s, порція на %d науковців. '
+                                  u'Сторінку можна закрити - процес іде на сервері.'
+                         % (what, limit))
+    else:
+        messages.success(request, u'Запущено оновлення %s по всіх науковцях. '
+                                  u'Сторінку можна закрити - процес іде на сервері.'
+                         % what)
+    return redirect('update_dashboard')
+
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def update_probe(request):
+    """Одне-єдине звернення до Google Scholar: пускає він нас чи ні.
+
+    Потрібне, щоб перевіряти блокування, не витрачаючи цілу порцію.
+    Поки сервер під обмеженням, кожне зайве звернення лише продовжує його.
+    """
+    from app.management.commands.update_metrics import (
+        ScholarBlocked, fetch_page, profile_url, read_page, scholar_session)
+
+    person = Scientist.objects.filter(draft=False).exclude(google_scholar='') \
+                              .exclude(google_scholar__isnull=True).first()
+    if person is None:
+        messages.error(request, u'Немає жодного науковця з Google Scholar ID.')
+        return redirect('update_dashboard')
+
+    try:
+        hindex, rows, _ = read_page(
+            fetch_page(scholar_session(), profile_url(u'%s' % person.google_scholar)))
+    except ScholarBlocked:
+        messages.error(request, u'Google Scholar досі показує капчу: сервер під '
+                                u'обмеженням. Запускати оновлення зараз не варто - '
+                                u'кожне звернення продовжує блокування.')
+    except Exception as exc:                           # noqa: BLE001
+        messages.error(request, u'Перевірка не вдалася. %s' % describe_update_error(exc))
+    else:
+        messages.success(request, u'Google Scholar відповідає: профіль %s прочитано '
+                                  u'(h-індекс %s, статей на першій сторінці %d). '
+                                  u'Можна запускати оновлення.'
+                         % (person.profile_id, hindex if hindex is not None else u'?', rows))
+    return redirect('update_dashboard')
+
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def update_stop(request, job_id):
+    job = UpdateJob.objects.filter(pk=job_id).first()
+    if job and job.status == 'running':
+        job.stop_requested = True
+        # лише одне поле: повний save() затер би лічильники, які саме
+        # зараз пише воркер
+        job.save(update_fields=['stop_requested'])
+        messages.info(request, u'Попросили зупинитись - процес завершиться на '
+                               u'поточному науковцеві.')
+    return redirect('update_dashboard')
+
+
+@login_required(login_url='/accounts/login/')
+def update_status(request):
+    """JSON для сторінки: вона опитує цю адресу і перемальовує смужки."""
+    reap_lost_jobs()
+    data = {}
+    for key in SOURCE_TITLES:
+        data[key] = job_to_dict(UpdateJob.objects.filter(source=key).first())
+    return JsonResponse({'sources': data, 'now': timezone.localtime().strftime('%H:%M:%S')})
+
+
 @login_required(login_url='/accounts/login/')
 def update_scientists_records(request):
-    error_log = ''
-    scientists = Scientist.objects.all().filter(draft=False).order_by('date_update')
-    for scientist in scientists:
-        print(f"\n{scientist.profile_id} Profile {scientist.lastname_uk} {scientist.firstname_uk} {scientist.middlename_uk} updating!!!")
-        print(f"Last date updating {scientist.date_update}")
-        if scientist.scopusid:
-            try:
-                scopus_author = AuthorRetrieval(scientist.scopusid)
+    """Стара адреса.
 
-                # Зміненя даних у БД h-index, кількості публікацій
-                scientist.h_index_scopus = scopus_author.h_index
-                scientist.scopus_count_pub = scopus_author.document_count
-                scientist.save()
-                print(f"Scopus: SUCCESS!")
-
-            except Exception as e:
-                print(f"Scopus: ERROR!")
-                error_log += f"\nScopus: Error updating data for {scientist.lastname_uk} {scientist.firstname_uk} https://s2m.ontu.edu.ua/profile/{scientist.profile_id}: {e}"
-        else:
-            print(f"Scopus: EMPTY!")
-            
-        if scientist.google_scholar:
-            try:
-                author = scholarly.search_author_id(f'{scientist.google_scholar}')
-                author = (scholarly.fill(author, sections=['indices', 'publications']))
-                
-                scientist.h_index_google_scholar = author['hindex']
-                scientist.google_scholar_count_pub = len(author['publications'])
-                scientist.save()
-                print(f"Google Scholar: SUCCESS!")
-
-
-            except Exception as e:
-                print(f"Google Scholar: ERROR!")
-                error_log += f"Google Scholar: ERROR updating data for {scientist.lastname_uk} {scientist.firstname_uk} https://s2m.ontu.edu.ua/profile/{scientist.profile_id}: {e}"
-        else:
-            print(f"Google Scholar: EMPTY!")
-
-    return HttpResponse("Update completed successfully.\n" + error_log)
+    Раніше тут був синхронний обхід усіх науковців. Він ходив у Scopus і
+    Google Scholar по черзі, вкладався в години, а nginx обриває запит
+    раніше - звідси 504 Gateway Time-out, хоча оновлення при цьому ще
+    тривало. Тепер це просто перенаправлення на сторінку запусків.
+    """
+    return redirect('update_dashboard')
 
 
 # Метод post цього класу ходить у Scopus і Google Scholar і пише результат
@@ -198,87 +416,156 @@ def update_scientists_records(request):
 # витрачати квоту ключа Scopus, наражати сервер на блокування з боку
 # Google Scholar і класти сайт, бо воркерів три, а таймаут 120 секунд.
 # GET лишається відкритим: сторінка вченого має бути видна всім.
+def describe_update_error(exc):
+    """Перетворює виняток зовнішнього API на зрозуміле пояснення."""
+    name = type(exc).__name__
+    text = str(exc).strip()
+    hints = {
+        'Scopus401Error': u'Ключ доступу до Scopus API недійсний або не авторизований '
+                          u'для цього сервера. Потрібно випустити новий ключ на dev.elsevier.com '
+                          u'і прописати його в pybliometrics.cfg.',
+        'Scopus403Error': u'Scopus відмовив у доступі: передплата не покриває цей запит.',
+        'Scopus404Error': u'Scopus не знайшов автора з таким ідентифікатором. '
+                          u'Перевірте Scopus ID у профілі.',
+        'Scopus429Error': u'Вичерпано денну квоту запитів до Scopus. Спробуйте завтра.',
+        'Scopus500Error': u'Scopus тимчасово недоступний. Спробуйте пізніше.',
+        # scholarly кидає саме MaxTriesExceededException; стара назва лишається
+        # на випадок іншої версії бібліотеки.
+        'MaxTriesExceededException': u'Google Scholar тимчасово блокує запити з цього '
+                                     u'сервера (показує captcha). Це минає само за кілька '
+                                     u'годин - спробуйте пізніше.',
+        'MaxTriesExceededError': u'Google Scholar тимчасово блокує запити з цього '
+                                 u'сервера (показує captcha). Це минає само за кілька '
+                                 u'годин - спробуйте пізніше.',
+        'AttributeError': u'Сторінку профілю Google Scholar не вдалося розібрати: '
+                          u'профіль порожній, закритий або ідентифікатор у картці хибний.',
+        'ScholarBlocked': u'Google Scholar відповів капчею: сервер потрапив під '
+                          u'обмеження за кількістю звернень. Знімається само, але не '
+                          u'за годину - іноді за кілька діб, і кожне нове звернення '
+                          u'відлік починає спочатку.',
+        'ScholarProfileMissing': u'Сторінка відкрилась, але показників на ній немає: '
+                                 u'профіль порожній, закритий або ідентифікатор хибний.',
+        'ConnectionError': u'Не вдалося зв’язатися із сервісом: немає мережі або він не відповідає.',
+        'Timeout': u'Сервіс не відповів вчасно. Спробуйте ще раз.',
+    }
+    hint = hints.get(name)
+    if hint:
+        return hint + (u' [%s]' % text if text else u'')
+    return (u'%s: %s' % (name, text)) if text else name
+
+
 @method_decorator(login_required(login_url='/accounts/login/'), name='post')
 class ProfilePage(View):
     """Сторінка вченого з усіма його даними"""
 
     def get(self, request, profile_id):
         profile_scientist = Scientist.objects.get(profile_id=profile_id)
+
+        # Ключові слова висять на спеціальностях, тож одне й те саме слово
+        # може прийти кілька разів. Збираємо їх в один перелік без повторів;
+        # якщо він порожній, шаблон просто не показує цей рядок.
+        keywords, seen = [], set()
+        for speciality in profile_scientist.speciality.all():
+            for keyword in speciality.keyword.all():
+                if keyword.keyword_title in seen:
+                    continue
+                seen.add(keyword.keyword_title)
+                keywords.append(keyword)
+
         context = {
             'scientist': profile_scientist,
+            'keywords': keywords,
         }
         return render(request, 'profilePage.html', context)
 
     def post(self, request, profile_id):
-        # Web of Science
+        """Оновлення наукометричних показників.
 
-        # wos_api_key = 'your_web_of_science_api_key'
-        # wos_id = Scientist.objects.get(profile_id=profile_id).publons
-        # if wos_id:
-        #     # wos_client = WosClient()
-
-        #     # author_info = wos_client.retrieve_author(wos_id)
-
-        #     # h_index = author_info.get('h_index', 0)
-        #     # publication_count = author_info.get('document_count', 0)
-
-        #     # # Обновляем поля в базе данных Django
-        #     # scientist = Scientist.objects.get(profile_id=profile_id)
-        #     # scientist.h_index_wos = h_index
-        #     # scientist.publication_count_wos = publication_count
-        #     # scientist.save()
-        #     client = WosClient(wos_api_key)
-
-        #     # Получаем данные о публикациях автора по его WOS ID
-        #     query = f"AU_ID({wos_id})"
-        #     response = client.search(query)
-
-        #     if response.get('records_found', 0) > 0:
-        #         record = response['records'][0]
-
-        #         h_index = record.get('h_index', 0)
-        #         publication_count = record.get('document_count', 0)
-
-        #         scientist = Scientist.objects.get(profile_id=profile_id)
-        #         scientist.h_index_publons = h_index
-        #         scientist.publons_count_pub = publication_count
-        #         scientist.save()
-
-        # Scopus
-        # Отримання необхідного scopusid за profile_id
+        Збій однієї бази більше не зупиняє решту: кожне джерело обробляється
+        окремо, успішні зміни зберігаються, а підсумок показується користувачу.
+        """
         profile = Scientist.objects.get(profile_id=profile_id)
+        results = []
+
+        # --- Scopus ---------------------------------------------------------
         if profile.scopusid:
+            entry = {'source': u'Scopus', 'css': 'src_scopus', 'ident': profile.scopusid}
             try:
-                scopus_author = AuthorRetrieval(profile.scopusid)
-
-                # Зміненя даних у БД та збереження
-                profile.h_index_scopus = scopus_author.h_index
-                profile.scopus_count_pub = scopus_author.document_count
+                author = AuthorRetrieval(profile.scopusid, refresh=True)
+                entry['changes'] = [
+                    {'label': u'h-index', 'was': profile.h_index_scopus, 'now': author.h_index},
+                    {'label': u'Публікацій', 'was': profile.scopus_count_pub, 'now': author.document_count},
+                ]
+                profile.h_index_scopus = author.h_index
+                profile.scopus_count_pub = author.document_count
                 profile.save()
+                entry['ok'] = True
             except Exception as e:
-                error_log = f"\nScopus: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{profile.profile_id}: {e}"
-                return HttpResponse("Error Update.\n" + error_log)
+                entry['ok'] = False
+                entry['error'] = describe_update_error(e)
+            results.append(entry)
+        else:
+            results.append({'source': u'Scopus', 'css': 'src_scopus', 'skipped': True,
+                            'error': u'Scopus ID у профілі не заповнений — оновлювати нічого.'})
 
-
-        #Google Scholar
-        
-                
+        # --- Google Scholar --------------------------------------------------
         if profile.google_scholar:
+            entry = {'source': u'Google Scholar', 'css': 'src_gs', 'ident': profile.google_scholar}
             try:
-                author = scholarly.search_author_id(f'{profile.google_scholar}')
-                author = (scholarly.fill(author, sections=['indices', 'publications']))
-                
+                author = scholarly.search_author_id(u'%s' % profile.google_scholar)
+                author = scholarly.fill(author, sections=['indices', 'publications'])
+                entry['changes'] = [
+                    {'label': u'h-index', 'was': profile.h_index_google_scholar, 'now': author['hindex']},
+                    {'label': u'Публікацій', 'was': profile.google_scholar_count_pub,
+                     'now': len(author['publications'])},
+                ]
                 profile.h_index_google_scholar = author['hindex']
                 profile.google_scholar_count_pub = len(author['publications'])
                 profile.save()
-            
+                entry['ok'] = True
             except Exception as e:
-                error_log = f"\Google Scholar: Error updating data for {profile.lastname_uk} {profile.firstname_uk} {profile.middlename_uk} https://s2m.ontu.edu.ua/profile/{profile.profile_id}: {e}"
-                return HttpResponse("Error Update.\n" + error_log)
+                entry['ok'] = False
+                entry['error'] = describe_update_error(e)
+            results.append(entry)
+        else:
+            results.append({'source': u'Google Scholar', 'css': 'src_gs', 'skipped': True,
+                            'error': u'Ідентифікатор Google Scholar у профілі не заповнений.'})
 
-        return redirect('profile', profile_id=profile_id)
+        # --- Web of Science ---------------------------------------------------
+        # Автоматичне оновлення через API не підключене, дані заводяться вручну.
+        results.append({'source': u'Web of Science', 'css': 'src_wos', 'skipped': True,
+                        'error': u'Автоматичне оновлення не підключене: показники WoS '
+                                 u'заводяться вручну або імпортом.'})
 
-        
+        failed = [r for r in results if r.get('ok') is False]
+        updated = [r['source'] for r in results if r.get('ok')]
+        changed = [r['source'] for r in results
+                   if r.get('ok') and any(c['was'] != c['now'] for c in r.get('changes', []))]
+
+        # Нічого не зламалося і нічого не змінилося - не варто гнати людину
+        # на окрему сторінку, достатньо смужки над профілем.
+        if not failed and not changed:
+            if updated:
+                messages.info(request, u'Дані вже актуальні, змін немає (%s).' % u', '.join(updated))
+            else:
+                messages.info(request, u'Оновлювати нічого: у профілі не заповнений '
+                                       u'жоден ідентифікатор наукометричної бази.')
+            return redirect('profile', profile_id=profile_id)
+
+        if failed:
+            status = 'partial' if updated else 'fail'
+        else:
+            status = 'ok'
+
+        return render(request, 'updateResultPage.html', {
+            'scientist': profile,
+            'results': results,
+            'updated': updated,
+            'changed': changed,
+            'status': status,
+            'failed_count': len(failed),
+        })
+
 
 def information(request):
     """Сторінка довідки"""

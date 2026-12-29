@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" data-theme="light">
 
 {%load static%}
 
@@ -8,8 +8,19 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="keywords" content="s2m, Наукометрія, ОНТУ, ONTU, ONUT, вчений, вчені, Scientific, Science to Metrics, ключеве слово, науковець, нацковці, Scopus, Web of Science, WoS, Google Scholar, GS, h-index, індекс Хірша, ОНАХТ, ОНАПТ, ONAFT, ONTU, ОНТУ, ONTULibrary, Звіти, ORCID, Publons, Посада, Ступінь, Звання, Спеціальність, Інститут, Факультет, Кафедра, публікація, публікації, кількість публікацій, Рейтинг, Топ, Звіт, Звіти, Профіль" />
     <meta name="description" content="Платформа, яка зберігає список всії наукових робіт і буде пов'язана з усіма сучасними сервісами надають розрахунок наукометричних показників." />
-    <meta name="viewport" content="width=device-width" />
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@200;300;400&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- no-flash theme init (before stylesheet) -->
+    <script>
+      (function(){try{var k="s2m-theme",s=localStorage.getItem(k);
+        document.documentElement.setAttribute("data-theme", s || ((window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark":"light"));
+      }catch(e){document.documentElement.setAttribute("data-theme","light");}})();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="shortcut icon" href="{% static 'assets/icons/favicon.ico' %}" type="image/x-icon">
     <!-- Style - CSS -->
     <link href="{% static 'css/style.css' %}" rel="stylesheet" type="text/css">
@@ -23,7 +34,6 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-
       gtag('config', 'G-315STGK4G8');
     </script>
 </head>
@@ -37,16 +47,33 @@
                 <div class="headline_content">
                     <h3 class="headline_content_title">{% block headtitle %}{% endblock %}</h3>
                 </div>
+                {% if messages %}
+                <div class="flash_list">
+                    {% for message in messages %}
+                    <div class="flash flash_{{ message.level_tag }}" role="status">
+                        <svg class="flash_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/></svg>
+                        <span>{{ message }}</span>
+                        <button type="button" class="flash_close" aria-label="Закрити">&times;</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
                 {% block content %} {% endblock %}
             </div>
         </div>
     </section>
-    </div>
     {% include "includes/footer.html" %}
+    </div>
+
+    <button type="button" class="to_top" id="toTop" aria-label="Вгору" title="Вгору">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
 
     <!-- Javascript -->
     <script src="https://code.jquery.com/jquery-3.5.1.js" integrity="sha256-QWo7LDvxbWT2tbbQ97B53yJnYU3WhH/C8ycbRAkjPDc=" crossorigin="anonymous"></script>
+    <script src="{% static 'javascript/theme.js' %}"></script>
     <script src="{% static 'javascript/main.js' %}"></script>
+    <script src="{% static 'javascript/snow.js' %}" defer></script>
     <!-- /Javascript -->
 
 </body>

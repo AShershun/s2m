@@ -2,6 +2,8 @@
 
 
 <div class="rating_scientist">
+    <div class="rating_panel">
+    <div class="rating_panel_head">
     <h3 class="rating_scientist_title">Топ-10 науковців за кількістю публікацій</h3>
     <!-- ---------------- First Diagram ---------------- -->
     <nav class="rating_scientist_nav">
@@ -11,55 +13,16 @@
             <li class="rating_scientist_nav_list_item"><a href="#rating_publons" class="rating_scientist_nav_list_link">Web of Science</a></li>
         </ul>
     </nav>
+    </div>
 
     <div class="rating_scientist_block">
         <div class="rating_scientist_container" id="rating_publons">
             <div class="rating_scientist_graph">
-                <canvas class="rating_chart" id="publons"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('publons').getContext('2d');
-                    var label = ['{{scientist_publons_1}}', '{{scientist_publons_2}}', '{{scientist_publons_3}}', '{{scientist_publons_4}}', '{{scientist_publons_5}}', '{{scientist_publons_6}}', '{{scientist_publons_7}}', '{{scientist_publons_8}}', '{{scientist_publons_9}}', '{{scientist_publons_10}}']
-                    var data = ['{{publons_count_pub_1}}', '{{publons_count_pub_2}}', '{{publons_count_pub_3}}', '{{publons_count_pub_4}}', '{{publons_count_pub_5}}', '{{publons_count_pub_6}}', '{{publons_count_pub_7}}', '{{publons_count_pub_8}}', '{{publons_count_pub_9}}', '{{publons_count_pub_10}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                    'rgba(255, 159, 64, 0.6)',
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)'
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: false
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 25
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
+                <canvas class="rating_chart"
+                        id="publons"
+                        data-step="25"
+                        data-labels='["{{ scientist_publons_1|escapejs }}", "{{ scientist_publons_2|escapejs }}", "{{ scientist_publons_3|escapejs }}", "{{ scientist_publons_4|escapejs }}", "{{ scientist_publons_5|escapejs }}", "{{ scientist_publons_6|escapejs }}", "{{ scientist_publons_7|escapejs }}", "{{ scientist_publons_8|escapejs }}", "{{ scientist_publons_9|escapejs }}", "{{ scientist_publons_10|escapejs }}"]'
+                        data-values='["{{ publons_count_pub_1|escapejs }}", "{{ publons_count_pub_2|escapejs }}", "{{ publons_count_pub_3|escapejs }}", "{{ publons_count_pub_4|escapejs }}", "{{ publons_count_pub_5|escapejs }}", "{{ publons_count_pub_6|escapejs }}", "{{ publons_count_pub_7|escapejs }}", "{{ publons_count_pub_8|escapejs }}", "{{ publons_count_pub_9|escapejs }}", "{{ publons_count_pub_10|escapejs }}"]'></canvas>
             </div>
             <div class="rating_scientist_top_block">
                 <ul class="rating_scientist_top_list">
@@ -98,51 +61,11 @@
         </div>
         <div class="rating_scientist_container active" id="rating_scopus">
             <div class="rating_scientist_graph">
-                <canvas class="rating_chart" id="scopus"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('scopus').getContext('2d');
-                    var label = ['{{scientist_scopus_1}}', '{{scientist_scopus_2}}', '{{scientist_scopus_3}}', '{{scientist_scopus_4}}', '{{scientist_scopus_5}}', '{{scientist_scopus_6}}', '{{scientist_scopus_7}}', '{{scientist_scopus_8}}', '{{scientist_scopus_9}}', '{{scientist_scopus_10}}']
-                    var data = ['{{scopus_count_pub_1}}', '{{scopus_count_pub_2}}', '{{scopus_count_pub_3}}', '{{scopus_count_pub_4}}', '{{scopus_count_pub_5}}', '{{scopus_count_pub_6}}', '{{scopus_count_pub_7}}', '{{scopus_count_pub_8}}', '{{scopus_count_pub_9}}', '{{scopus_count_pub_10}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                    'rgba(255, 159, 64, 0.6)',
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)'
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: false
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 25
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
+                <canvas class="rating_chart"
+                        id="scopus"
+                        data-step="25"
+                        data-labels='["{{ scientist_scopus_1|escapejs }}", "{{ scientist_scopus_2|escapejs }}", "{{ scientist_scopus_3|escapejs }}", "{{ scientist_scopus_4|escapejs }}", "{{ scientist_scopus_5|escapejs }}", "{{ scientist_scopus_6|escapejs }}", "{{ scientist_scopus_7|escapejs }}", "{{ scientist_scopus_8|escapejs }}", "{{ scientist_scopus_9|escapejs }}", "{{ scientist_scopus_10|escapejs }}"]'
+                        data-values='["{{ scopus_count_pub_1|escapejs }}", "{{ scopus_count_pub_2|escapejs }}", "{{ scopus_count_pub_3|escapejs }}", "{{ scopus_count_pub_4|escapejs }}", "{{ scopus_count_pub_5|escapejs }}", "{{ scopus_count_pub_6|escapejs }}", "{{ scopus_count_pub_7|escapejs }}", "{{ scopus_count_pub_8|escapejs }}", "{{ scopus_count_pub_9|escapejs }}", "{{ scopus_count_pub_10|escapejs }}"]'></canvas>
             </div>
             <div class="rating_scientist_top_block">
                 <ul class="rating_scientist_top_list">
@@ -181,6 +104,10 @@
         </div>
     </div>
 
+    </div>
+
+    <div class="rating_panel">
+    <div class="rating_panel_head">
     <h3 class="rating_scientist_title">Топ-10 науковців за h-index</h3>
     <!-- ---------------- Second Diagram ---------------- -->
     <nav class="rating_scientist_nav">
@@ -190,55 +117,16 @@
             <li class="rating_scientist_nav_list_item_h"><a href="#rating_google_scholar_h" class="rating_scientist_nav_list_link_h">Google Scholar</a></li>    
         </ul>
     </nav>
+    </div>
 
     <div class="rating_scientist_block">
     <div class="rating_scientist_container_h active" id="rating_scopus_h">
             <div class="rating_scientist_graph">
-                <canvas class="rating_chart" id="scopus_h"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('scopus_h').getContext('2d');
-                    var label = ['{{scientist_scopus_h_1}}', '{{scientist_scopus_h_2}}', '{{scientist_scopus_h_3}}', '{{scientist_scopus_h_4}}', '{{scientist_scopus_h_5}}', '{{scientist_scopus_h_6}}', '{{scientist_scopus_h_7}}', '{{scientist_scopus_h_8}}', '{{scientist_scopus_h_9}}', '{{scientist_scopus_h_10}}']
-                    var data = ['{{scopus_h_1}}', '{{scopus_h_2}}', '{{scopus_h_3}}', '{{scopus_h_4}}', '{{scopus_h_5}}', '{{scopus_h_6}}', '{{scopus_h_7}}', '{{scopus_h_8}}', '{{scopus_h_9}}', '{{scopus_h_10}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                    'rgba(255, 159, 64, 0.6)',
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)'
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: false
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 1
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
+                <canvas class="rating_chart"
+                        id="scopus_h"
+                        data-step="1"
+                        data-labels='["{{ scientist_scopus_h_1|escapejs }}", "{{ scientist_scopus_h_2|escapejs }}", "{{ scientist_scopus_h_3|escapejs }}", "{{ scientist_scopus_h_4|escapejs }}", "{{ scientist_scopus_h_5|escapejs }}", "{{ scientist_scopus_h_6|escapejs }}", "{{ scientist_scopus_h_7|escapejs }}", "{{ scientist_scopus_h_8|escapejs }}", "{{ scientist_scopus_h_9|escapejs }}", "{{ scientist_scopus_h_10|escapejs }}"]'
+                        data-values='["{{ scopus_h_1|escapejs }}", "{{ scopus_h_2|escapejs }}", "{{ scopus_h_3|escapejs }}", "{{ scopus_h_4|escapejs }}", "{{ scopus_h_5|escapejs }}", "{{ scopus_h_6|escapejs }}", "{{ scopus_h_7|escapejs }}", "{{ scopus_h_8|escapejs }}", "{{ scopus_h_9|escapejs }}", "{{ scopus_h_10|escapejs }}"]'></canvas>
             </div>
             <div class="rating_scientist_top_block">
                 <ul class="rating_scientist_top_list">
@@ -278,51 +166,11 @@
 
         <div class="rating_scientist_container_h" id="rating_publons_h">
             <div class="rating_scientist_graph">
-                <canvas class="rating_chart" id="publons_h"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('publons_h').getContext('2d');
-                    var label = ['{{scientist_publons_h_1}}', '{{scientist_publons_h_2}}', '{{scientist_publons_h_3}}', '{{scientist_publons_h_4}}', '{{scientist_publons_h_5}}', '{{scientist_publons_h_6}}', '{{scientist_publons_h_7}}', '{{scientist_publons_h_8}}', '{{scientist_publons_h_9}}', '{{scientist_publons_h_10}}']
-                    var data = ['{{publons_h_1}}', '{{publons_h_2}}', '{{publons_h_3}}', '{{publons_h_4}}', '{{publons_h_5}}', '{{publons_h_6}}', '{{publons_h_7}}', '{{publons_h_8}}', '{{publons_h_9}}', '{{publons_h_10}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                    'rgba(255, 159, 64, 0.6)',
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)'
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: false
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 1
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
+                <canvas class="rating_chart"
+                        id="publons_h"
+                        data-step="1"
+                        data-labels='["{{ scientist_publons_h_1|escapejs }}", "{{ scientist_publons_h_2|escapejs }}", "{{ scientist_publons_h_3|escapejs }}", "{{ scientist_publons_h_4|escapejs }}", "{{ scientist_publons_h_5|escapejs }}", "{{ scientist_publons_h_6|escapejs }}", "{{ scientist_publons_h_7|escapejs }}", "{{ scientist_publons_h_8|escapejs }}", "{{ scientist_publons_h_9|escapejs }}", "{{ scientist_publons_h_10|escapejs }}"]'
+                        data-values='["{{ publons_h_1|escapejs }}", "{{ publons_h_2|escapejs }}", "{{ publons_h_3|escapejs }}", "{{ publons_h_4|escapejs }}", "{{ publons_h_5|escapejs }}", "{{ publons_h_6|escapejs }}", "{{ publons_h_7|escapejs }}", "{{ publons_h_8|escapejs }}", "{{ publons_h_9|escapejs }}", "{{ publons_h_10|escapejs }}"]'></canvas>
             </div>
             <div class="rating_scientist_top_block">
                 <ul class="rating_scientist_top_list">
@@ -362,51 +210,11 @@
 
     <div class="rating_scientist_container_h " id="rating_google_scholar_h">
             <div class="rating_scientist_graph">
-                <canvas class="rating_chart" id="google_scholar_h"></canvas>
-                <script type="text/javascript">
-                    var a = document.getElementById('google_scholar_h').getContext('2d');
-                    var label = ['{{scientist_google_scholar_h_1}}', '{{scientist_google_scholar_h_2}}', '{{scientist_google_scholar_h_3}}', '{{scientist_google_scholar_h_4}}', '{{scientist_google_scholar_h_5}}', '{{scientist_google_scholar_h_6}}', '{{scientist_google_scholar_h_7}}', '{{scientist_google_scholar_h_8}}', '{{scientist_google_scholar_h_9}}', '{{scientist_google_scholar_h_10}}']
-                    var data = ['{{google_scholar_h_1}}', '{{google_scholar_h_2}}', '{{google_scholar_h_3}}', '{{google_scholar_h_4}}', '{{google_scholar_h_5}}', '{{google_scholar_h_6}}', '{{google_scholar_h_7}}', '{{google_scholar_h_8}}', '{{google_scholar_h_9}}', '{{google_scholar_h_10}}']
-                    var myLineChart = new Chart(a, {
-                        type: 'bar',
-                        data: {
-                            labels: label,
-                            datasets: [{
-                                data: data,
-                                backgroundColor: [
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                    'rgba(255, 159, 64, 0.6)',
-                                    'rgba(255, 99, 132, 0.6)',
-                                    'rgba(54, 162, 235, 0.6)',
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)'
-                                ],
-                            }]
-                        },
-                        options: {
-                            legend: {
-                                display: false
-                            },
-                            scales: {
-                                xAxes: [{
-                                    display: false
-                                }],
-                                yAxes: [{
-                                    ticks: {
-                                        beginAtZero: true,
-                                        stepSize: 1
-                                    }
-                                }]
-                            }
-
-                        }
-                    });
-                </script>
+                <canvas class="rating_chart"
+                        id="google_scholar_h"
+                        data-step="1"
+                        data-labels='["{{ scientist_google_scholar_h_1|escapejs }}", "{{ scientist_google_scholar_h_2|escapejs }}", "{{ scientist_google_scholar_h_3|escapejs }}", "{{ scientist_google_scholar_h_4|escapejs }}", "{{ scientist_google_scholar_h_5|escapejs }}", "{{ scientist_google_scholar_h_6|escapejs }}", "{{ scientist_google_scholar_h_7|escapejs }}", "{{ scientist_google_scholar_h_8|escapejs }}", "{{ scientist_google_scholar_h_9|escapejs }}", "{{ scientist_google_scholar_h_10|escapejs }}"]'
+                        data-values='["{{ google_scholar_h_1|escapejs }}", "{{ google_scholar_h_2|escapejs }}", "{{ google_scholar_h_3|escapejs }}", "{{ google_scholar_h_4|escapejs }}", "{{ google_scholar_h_5|escapejs }}", "{{ google_scholar_h_6|escapejs }}", "{{ google_scholar_h_7|escapejs }}", "{{ google_scholar_h_8|escapejs }}", "{{ google_scholar_h_9|escapejs }}", "{{ google_scholar_h_10|escapejs }}"]'></canvas>
             </div>
             <div class="rating_scientist_top_block">
                 <ul class="rating_scientist_top_list">
@@ -447,9 +255,11 @@
     </div>
     <hr class="dividing_line ">
 
+    </div>
+
     <div class="about_us_block">
         <h4 class="about_us_block_title">Про нас</h4>
-        <p class="about_us_info">S2M - сатистичний аналіз результативності наукової діяльності, слідкування за частотою цитувань наукових робіт авторів. Наукометрія - наукова дисципліна, яка вивчає еволюцію науки через численні вимірювання наукової інформації, такі як кількість
+        <p class="about_us_info">S2M - статистичний аналіз результативності наукової діяльності, слідкування за частотою цитувань наукових робіт авторів. Наукометрія - наукова дисципліна, яка вивчає еволюцію науки через численні вимірювання наукової інформації, такі як кількість
             наукових статей, опублікованих в даний період часу, цитованість і т.д. </p>
         <br>
         <p class="about_us_info">Поява наукометрії – наслідок експоненціального зростання науки в середині XX століття, коли було звернуто увагу на зміну характеру наукових досліджень – науковці змушені витрачати майже 50 % свого часу на інформаційну діяльність. </p>
