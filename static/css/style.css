@@ -425,7 +425,7 @@ html[data-theme="dark"] .rating_nav_thumb{background-color:var(--surface-2)}
 .rating_scientist_container,.rating_scientist_container_h{display:none}
 .rating_scientist_container.active,.rating_scientist_container_h.active{
   display:grid;grid-template-columns:minmax(0,1.6fr) fit-content(420px);
-  gap:24px;align-items:center;
+  gap:24px;align-items:stretch;
   animation:s2mFade .4s cubic-bezier(.2,.8,.3,1)}
 @keyframes s2mFade{from{opacity:0;transform:translateY(10px) scale(.994)}to{opacity:1;transform:none}}
 /* рядки списку проявляються по черзі під час перемикання вкладки */
@@ -443,10 +443,15 @@ html[data-theme="dark"] .rating_nav_thumb{background-color:var(--surface-2)}
 .rating_scientist_top_list_item:nth-child(9){animation-delay:.26s}
 .rating_scientist_top_list_item:nth-child(10){animation-delay:.29s}
 /* окремий блок під діаграму з чіткими межами */
-.rating_scientist_graph{position:relative;height:330px;min-width:0;
+.rating_scientist_graph{position:relative;min-height:330px;min-width:0;
   background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px 10px}
 html[data-theme="dark"] .rating_scientist_graph{background:var(--surface-2)}
-.rating_chart{width:100%!important}
+/* Полотно абсолютне навмисно: Chart.js бере розмір у батька, і якби
+   полотно лишалось у потоці, воно б саме визначало висоту рядка -
+   вийшло б коло. Так рядок задає список, а діаграма просто його
+   заповнює. Відступи повторюють padding коробки. */
+.rating_chart{position:absolute;top:14px;right:16px;bottom:10px;left:16px;
+  width:auto!important;height:auto!important}
 .rating_scientist_top_block{min-width:0}
 .rating_scientist_top_list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
 .rating_scientist_top_list_item{border-radius:9px;transition:background .18s,transform .22s cubic-bezier(.2,.8,.3,1)}
