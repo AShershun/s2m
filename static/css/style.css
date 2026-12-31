@@ -1026,15 +1026,14 @@ html[data-theme="dark"] .update_result_error{background:var(--surface-3)}
 
 .profile_issues{display:grid;gap:10px;margin:0 0 16px}
 .profile_issue{--kind:var(--st-warn);position:relative;
-  padding:12px 14px 12px 16px;border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;border:1px solid var(--line);
+  border-left:3px solid var(--kind);border-radius:12px;
   background:color-mix(in srgb,var(--kind) 7%,transparent)}
 .profile_issue[data-kind="vanished"]{--kind:var(--st-bad)}
 .profile_issue[data-kind="no_profile"]{--kind:var(--st-block)}
 .profile_issue[data-kind="drop"]{--kind:var(--st-block)}
 .profile_issue[data-kind="no_answer"]{--kind:var(--st-warn)}
 .profile_issue[data-kind="manual"]{--kind:var(--st-run)}
-.profile_issue::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
-  border-radius:12px 0 0 12px;background:var(--kind)}
 .profile_issue_head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .profile_issue_src{font-weight:600}
 .profile_issue_kind{font-size:.8rem;color:var(--kind);font-weight:600}
