@@ -424,7 +424,8 @@ html[data-theme="dark"] .rating_nav_thumb{background-color:var(--surface-2)}
 .rating_scientist_block{padding:22px}
 .rating_scientist_container,.rating_scientist_container_h{display:none}
 .rating_scientist_container.active,.rating_scientist_container_h.active{
-  display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:center;
+  display:grid;grid-template-columns:minmax(0,1.6fr) fit-content(420px);
+  gap:24px;align-items:center;
   animation:s2mFade .4s cubic-bezier(.2,.8,.3,1)}
 @keyframes s2mFade{from{opacity:0;transform:translateY(10px) scale(.994)}to{opacity:1;transform:none}}
 /* рядки списку проявляються по черзі під час перемикання вкладки */
