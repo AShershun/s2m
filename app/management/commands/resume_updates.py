@@ -61,8 +61,6 @@ class Command(BaseCommand):
         # 2. Продовжуємо те, що обірвалось.
         fresh = timezone.now() - MAX_AGE
         for job in UpdateJob.objects.filter(status='lost', started__gte=fresh).order_by('started'):
-            if job.source == 'wos':
-                continue
             if UpdateJob.objects.filter(resumed_from=job).exists():
                 continue                       # уже підхопили раніше
 
@@ -83,10 +81,14 @@ class Command(BaseCommand):
             if dry:
                 continue
 
+            # follow_up переносимо теж, інакше блекаут посеред швидкого
+            # проходу тихо скасував би другий, і повне оновлення лишилось би
+            # наполовину зробленим.
             new = UpdateJob.objects.create(source=job.source, stage=job.stage,
                                            batch_size=remaining,
                                            started_by=u'авто, після перезапуску',
-                                           resumed_from=job)
+                                           resumed_from=job,
+                                           follow_up=job.follow_up)
             command = [sys.executable, os.path.join(BASE_DIR, 'manage.py'), 'update_metrics',
                        '--source', job.source, '--limit', str(remaining), '--job', str(new.pk)]
             if job.stage:
@@ -95,6 +97,44 @@ class Command(BaseCommand):
             subprocess.Popen(command, cwd=BASE_DIR, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True, close_fds=True)
             self.stdout.write('   запущено як #%d' % new.pk)
+
+        # 3. Черга перепрогонів. Вдалий прохід бере наступного сам, але
+        #    якщо він обірвався, його спинили або база показала капчу -
+        #    запит лишився б у черзі назавжди. Тут і підбираємо.
+        from app.management.commands.update_metrics import blocked_since
+
+        for job in UpdateJob.objects.filter(status='queued').order_by('started'):
+            alive = [j for j in UpdateJob.objects.filter(source=job.source,
+                                                         status='running')
+                     if j.is_alive]
+            if alive:
+                continue
+            if job.source == 'scholar' and blocked_since('scholar') is not None:
+                self.stdout.write(u'черга по %s чекає: база показує капчу'
+                                  % job.get_source_display())
+                continue
+
+            count = len([c for c in job.only_list.split(',') if c.strip()])
+            self.stdout.write(u'з черги запускаю #%d (%s), науковців %d'
+                              % (job.pk, job.get_source_display(), count))
+            if dry:
+                continue
+
+            job.status = 'running'
+            job.started = timezone.now()
+            job.heartbeat = timezone.now()
+            job.save(update_fields=['status', 'started', 'heartbeat'])
+
+            command = [sys.executable, os.path.join(BASE_DIR, 'manage.py'),
+                       'update_metrics', '--source', job.source,
+                       '--job', str(job.pk)]
+            if job.stage:
+                command += ['--stage', job.stage]
+            log = open(os.path.join(BASE_DIR, 'update_jobs.log'), 'ab')
+            subprocess.Popen(command, cwd=BASE_DIR, stdout=log,
+                             stderr=subprocess.STDOUT,
+                             start_new_session=True, close_fds=True)
+
 
         if not dead and not UpdateJob.objects.filter(status='lost', started__gte=fresh).exists():
             self.stdout.write('перерваних запусків немає')

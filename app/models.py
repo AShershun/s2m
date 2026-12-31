@@ -302,8 +302,11 @@ class UpdateJob(models.Model):
         ('scopus', 'Scopus'),
         ('scholar', 'Google Scholar'),
         ('wos', 'Web of Science'),
+        # Запуск кнопкою в картці науковця: одна людина, усі її бази разом.
+        ('profile', 'Один науковець'),
     )
     STATUSES = (
+        ('queued', 'У черзі'),
         ('running', 'Виконується'),
         ('done', 'Завершено'),
         ('stopped', 'Зупинено'),
@@ -329,6 +332,9 @@ class UpdateJob(models.Model):
     errors = models.IntegerField('Помилок', default=0)
     batch_size = models.IntegerField('Розмір порції', default=0)
     current_name = models.CharField('Зараз обробляється', max_length=250, blank=True, default='')
+    # Код профілю того, кого обробляють зараз: щоб ім'я на картці
+    # можна було зробити посиланням, не шукаючи людину за прізвищем.
+    current_profile = models.CharField('Код профілю', max_length=4, blank=True, default='')
     note = models.TextField('Примітка', blank=True, default='')
     started_by = models.CharField('Запустив', max_length=150, blank=True, default='')
     started = models.DateTimeField('Початок', default=timezone.now)
@@ -340,6 +346,17 @@ class UpdateJob(models.Model):
     resumed_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
                                      db_column='resumed_from', related_name='continued_by',
                                      verbose_name='Продовжує запуск')
+    # Для запуску з картки науковця: чий саме профіль оновлювали
+    # і що вийшло по кожній базі. details - це JSON списком, а не
+    # окрема таблиця: запис один на запуск, і зв'язки тут зайві.
+    # Який прохід запустити після цього: так зроблене «повне оновлення».
+    follow_up = models.CharField('Потім прохід', max_length=10, blank=True, default='')
+    # Кого саме брати: коди профілів через кому. Порожньо - усіх, кого час.
+    # Тримаємо на запуску, а не лише в рядку команди, щоб той, хто візьме
+    # його з черги пізніше, знав склад без здогадок.
+    only_list = models.TextField('Лише ці профілі', blank=True, default='')
+    scientist = models.CharField('Науковець', max_length=8, blank=True, default='')
+    details = models.TextField('Подробиці по базах', blank=True, default='')
 
     class Meta:
         managed = False
@@ -350,6 +367,22 @@ class UpdateJob(models.Model):
 
     def __str__(self):
         return '%s %s (%s)' % (self.get_source_display(), self.started, self.status)
+
+    @property
+    def detail_list(self):
+        """Розбирає details у список словників; поламаний JSON не валить сторінку."""
+        if not self.details:
+            return []
+        import json
+        try:
+            value = json.loads(self.details)
+        except ValueError:
+            return []
+        return value if isinstance(value, list) else []
+
+    @property
+    def is_single(self):
+        return self.source == 'profile'
 
     @property
     def is_alive(self):
@@ -392,6 +425,95 @@ class UpdateJob(models.Model):
         return timezone.now() + timedelta(seconds=left)
 
 
+class ScientistIssue(models.Model):
+    """Позначка: з цим науковцем щось не так по конкретній базі.
+
+    Ключ - трійка (науковець, база, вид). Той самий збій на тому самому
+    науковці не плодить рядки, а піднімає лічильник і дату: інакше після
+    десятка проходів список перетворився б на стрічку однакових записів.
+
+    Стан веде людина: open - ще не дивились, checked - перевірено і
+    виправлено, ignored - подивились і вирішили не чіпати (наприклад,
+    профілю в базі справді немає і не буде).
+    """
+    KINDS = [
+        ('no_profile', 'Ідентифікатор не працює'),
+        ('no_answer', 'База не відповіла'),
+        ('vanished', 'Значення зникло'),
+        ('drop', 'Різке падіння'),
+        ('manual', 'Позначено вручну'),
+    ]
+    STATES = [
+        ('open', 'Потребує уваги'),
+        ('checked', 'Перевірено'),
+        ('ignored', 'Не чіпати'),
+    ]
+
+    id_issue = models.AutoField(primary_key=True)
+    profile_id = models.CharField('Код науковця', max_length=8)
+    source = models.CharField('База', max_length=10)
+    kind = models.CharField('Вид', max_length=16, choices=KINDS)
+    detail = models.TextField('Що саме', blank=True, default='')
+    first_seen = models.DateTimeField('Вперше помічено', default=timezone.now)
+    last_seen = models.DateTimeField('Востаннє', default=timezone.now)
+    times = models.IntegerField('Повторів', default=1)
+    state = models.CharField('Стан', max_length=10, choices=STATES, default='open')
+    note = models.TextField('Примітка', blank=True, default='')
+    changed_by = models.CharField('Хто розбирався', max_length=150, blank=True, default='')
+    changed_at = models.DateTimeField('Коли розібрались', null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = 'scientist_issue'
+        verbose_name = 'Проблема з базою'
+        verbose_name_plural = 'Проблеми з базами'
+        ordering = ['-last_seen']
+
+    def __str__(self):
+        return '%s / %s: %s' % (self.profile_id, self.source, self.get_kind_display())
+
+    @property
+    def source_title(self):
+        return {'scopus': 'Scopus', 'scholar': 'Google Scholar',
+                'wos': 'Web of Science'}.get(self.source, self.source)
+
+
+def note_issue(profile_id, source, kind, detail=''):
+    """Ставить або оновлює позначку.
+
+    Якщо людина вже позначила проблему перевіреною, а та повторилась -
+    позначка знову стає відкритою: значить виправлення не допомогло або
+    проблема повернулась, і про це треба знати.
+    """
+    if not profile_id:
+        return None
+    now = timezone.now()
+    issue, created = ScientistIssue.objects.get_or_create(
+        profile_id=profile_id, source=source, kind=kind,
+        defaults={'detail': detail[:2000], 'first_seen': now, 'last_seen': now})
+    if created:
+        return issue
+    issue.last_seen = now
+    issue.times += 1
+    issue.detail = detail[:2000] or issue.detail
+    if issue.state == 'checked':
+        issue.state = 'open'
+    issue.save(update_fields=['last_seen', 'times', 'detail', 'state'])
+    return issue
+
+
+def clear_issue(profile_id, source, kind):
+    """Прибирає позначку: проблема більше не відтворюється.
+
+    Рядок видаляється, а не гаситься прапорцем - інакше таблиця росла б
+    вічно, а користі з історії тут немає: важливо, що зараз не так.
+    Позначки, які людина свідомо поставила в 'ignored', лишаємо.
+    """
+    ScientistIssue.objects.filter(
+        profile_id=profile_id, source=source, kind=kind
+    ).exclude(state='ignored').delete()
+
+
 class UpdateJobError(models.Model):
     """Науковець, на якому оновлення спіткнулось, і чому саме."""
     id_error = models.AutoField(primary_key=True)
@@ -409,3 +531,24 @@ class UpdateJobError(models.Model):
 
     def __str__(self):
         return '%s: %s' % (self.name, self.reason[:60])
+
+
+class BlockState(models.Model):
+    """Коли база востаннє показала капчу - одна відмітка на всіх.
+
+    Воркерів у gunicorn три, а оновлення взагалі окремий процес, тому
+    тримати це в пам'яті не можна: кожен мав би свою думку. Рядок у базі
+    бачать усі, і він переживає перезапуск контейнера.
+    """
+    source = models.CharField('Джерело', max_length=20, primary_key=True)
+    noticed = models.DateTimeField('Помічено', default=timezone.now)
+    note = models.TextField('Що саме', blank=True, default='')
+
+    class Meta:
+        managed = False
+        db_table = 'block_state'
+        verbose_name = 'Блокування джерела'
+        verbose_name_plural = 'Блокування джерел'
+
+    def __str__(self):
+        return '%s: %s' % (self.source, self.noticed)

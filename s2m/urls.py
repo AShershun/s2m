@@ -20,6 +20,9 @@ urlpatterns = (
     path('scientists/update/stop/<int:job_id>', views.update_stop, name="update_stop"),
     path('scientists/update/status', views.update_status, name="update_status"),
     path('scientists/update/probe', views.update_probe, name="update_probe"),
+    path('scientists/issue/<int:issue_id>', views.issue_resolve, name="issue_resolve"),
+    path('scientists/issue/add', views.issue_add, name="issue_add"),
+    path('scientists/issue/recheck', views.issue_recheck, name="issue_recheck"),
     # стара адреса: веде на сторінку запусків, щоб збережені посилання не ламались
     path('scientists/update_scientists_records', views.update_scientists_records, name="update_scientists_records"),
 )

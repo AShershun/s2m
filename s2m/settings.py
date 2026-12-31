@@ -130,7 +130,9 @@ DATETIME_FORMAT = '%Y-%m-%d%H:%M:%S'
 
 USE_I18N = True
 
-USE_L10N = True
+# USE_L10N прибрано: у Django 4.0 налаштування оголошено застарілим, бо
+# його значення True стало єдиним можливим. Рядок лишався б тільки
+# заради попередження в журналі, поведінка від нього не залежить.
 
 USE_TZ = True
 
@@ -141,6 +143,20 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static/')
 ]
 STATIC_ROOT = os.path.join(PROJECT_ROOT, 'static')
+
+# WhiteNoise стискає статику сам: під час collectstatic кладе поряд .gz і
+# .br, і віддає вже готове. Інакше 75 КБ стилів їдуть до людини як є -
+# nginx стискає тільки HTML, а розширити його gzip_types без root ми не
+# можемо. Manifest-варіант сховища навмисне не беремо: він домішує хеш до
+# імені файлу, а на імена зав'язані посилання в шаблонах.
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 STATIC_URL = '/static/'
 
 # Что сообщать другим сайтам о том, откуда пришёл посетитель.
@@ -151,6 +167,18 @@ STATIC_URL = '/static/'
 # без пути к конкретной странице - этого YouTube достаточно, а лишнего
 # о посетителе не раскрывается. Такое же значение сейчас используют
 # браузеры по умолчанию.
+# Починаючи з Django 4.0, CSRF звіряє заголовок Origin із тим, чим Django
+# вважає себе сам. Сайт стоїть за nginx: браузер шле Origin зі схемою https,
+# а до Django запит доходить звичайним http, тож схеми не збігаються і будь-яка
+# форма отримала б 403 - вхід, кнопки оновлення, адмінка. Перелічуємо свої
+# адреси явно. Саме так, а не через SECURE_PROXY_SSL_HEADER: той змусив би
+# довіряти заголовку X-Forwarded-Proto, який за недбалого конфігу підробить
+# будь-хто. Тут же список закритий і ні від чого не залежить.
+CSRF_TRUSTED_ORIGINS = [
+    'https://s2m.ontu.edu.ua',
+    'https://s2m.onaft.edu.ua',
+]
+
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 

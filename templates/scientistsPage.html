@@ -30,16 +30,6 @@
             </div>
         </div>
     </form>
-    {% if user.is_authenticated %}
-    <div class="update_button_block">
-        <a href="{% url 'update_dashboard' %}" class="functional_link">
-            <button class="main_button update_scientists btn_refresh">
-                <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3.5V9h-5.5"/></svg>
-                Оновлення даних
-            </button>
-        </a>
-    </div>
-    {% endif %}
 </div>
 
 <hr class="dividing_line "> {% for scientist in scientist_list %}
@@ -109,7 +99,7 @@
                 </div>
 
                 <div class="metric_group src_gs">
-                    <span class="metric_src"><i class="metric_dot"></i>Google Scholar</span>
+                    <span class="metric_src"><i class="metric_dot"></i>Google Scholar{% if scientist.issue_marks.scholar %}<span class="metric_warn" title="{{ scientist.issue_marks.scholar }}">!</span>{% endif %}</span>
                     <span class="metric_vals">
                         {% if scientist.google_scholar == '' %}
                         <span class="metric_none">Немає</span>
@@ -121,7 +111,7 @@
                 </div>
 
                 <div class="metric_group src_wos">
-                    <span class="metric_src"><i class="metric_dot"></i>Web of Science</span>
+                    <span class="metric_src"><i class="metric_dot"></i>Web of Science{% if scientist.issue_marks.wos %}<span class="metric_warn" title="{{ scientist.issue_marks.wos }}">!</span>{% endif %}</span>
                     <span class="metric_vals">
                         {% if scientist.publons == '' %}
                         <span class="metric_none">Немає</span>
@@ -133,7 +123,7 @@
                 </div>
 
                 <div class="metric_group src_scopus">
-                    <span class="metric_src"><i class="metric_dot"></i>Scopus</span>
+                    <span class="metric_src"><i class="metric_dot"></i>Scopus{% if scientist.issue_marks.scopus %}<span class="metric_warn" title="{{ scientist.issue_marks.scopus }}">!</span>{% endif %}</span>
                     <span class="metric_vals">
                         {% if scientist.scopusid == '' %}
                         <span class="metric_none">Немає</span>

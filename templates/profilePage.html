@@ -9,6 +9,17 @@
             <div class="profile_header_code">
                 <p class="profile_header_code_title">Код вченого:</p>
                 <p class="profile_header_code_id">{{scientist.profile_id}}</p>
+                {% if perms.app.change_scientist %}
+                <a class="profile_edit"
+                   href="{% url 'admin:app_scientist_change' scientist.id_scientist %}"
+                   title="Редагувати дані в адмінці"
+                   aria-label="Редагувати дані в адмінці">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4 20h4.5L19 9.5a2.1 2.1 0 0 0-3-3L5.5 17V20z"/>
+                        <path d="M14.5 5.5l4 4"/>
+                    </svg>
+                </a>
+                {% endif %}
             </div>
         </h4>
 
@@ -94,6 +105,35 @@
 
     <div class="profile_scientific_info_block">
         <h5 class="profile_section_title">Наукометричні показники</h5>
+{% if user.is_authenticated and issues %}
+        <div class="profile_issues">
+            {% for issue in issues %}
+            <div class="profile_issue" data-source="{{ issue.source }}" data-kind="{{ issue.kind }}">
+                <div class="profile_issue_head">
+                    <span class="profile_issue_src">{{ issue.source_title }}</span>
+                    <span class="profile_issue_kind">{{ issue.get_kind_display }}</span>
+                    <span class="profile_issue_when">помічено {{ issue.last_seen|date:"d.m.Y" }}{% if issue.times > 1 %}, повторів {{ issue.times }}{% endif %}</span>
+                </div>
+                {% if issue.detail %}<p class="profile_issue_detail">{{ issue.detail }}</p>{% endif %}
+                {% if perms.app.change_scientist %}
+                <p class="profile_issue_fix">
+                    Якщо справа в ідентифікаторі —
+                    <a href="{% url 'admin:app_scientist_change' scientist.id_scientist %}">виправити його в адмінці</a>,
+                    далі натиснути «Перевірено»: позначка зникне сама після вдалої перевірки.
+                </p>
+                {% endif %}
+                <form method="post" action="{% url 'issue_resolve' issue.id_issue %}" class="profile_issue_form">
+                    {% csrf_token %}
+                    <input type="hidden" name="back" value="{{ request.get_full_path }}">
+                    <input type="text" name="note" class="profile_issue_note" maxlength="300"
+                           placeholder="Що з'ясували (не обов'язково)" value="{{ issue.note }}">
+                    <button type="submit" name="state" value="checked" class="job_issue_btn">Перевірено</button>
+                    <button type="submit" name="state" value="ignored" class="job_issue_btn job_issue_btn_mute">Не чіпати</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+{% endif %}
         <div class="profile_scientific_info_indicators">
             <ul class="profile_scientific_info_indicators_list src_gs">
                 <li class="indicators_head"><i class="metric_dot"></i>Google Scholar</li>

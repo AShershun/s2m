@@ -36,21 +36,35 @@
         </p>
 
         {% if panel.key == 'scholar' %}
-        <p class="job_hint">
-            Пакетного доступу Google Scholar не має, тож темп навмисне повільний —
-            інакше сервер потрапляє під блокування.
-            <br><b class="job_hint_key">h-індекс усім</b> — одне звернення на людину,
-            {{ panel.have }} осіб, орієнтовно {{ panel.quick_span }}. Заразом дає точну
-            кількість публікацій тим {{ panel.light }}, чий список уміщається в одну сторінку.
-            <br><b class="job_hint_key">Кількість публікацій</b> — лише великі профілі,
-            {{ panel.heavy }} осіб, орієнтовно {{ panel.tail_span }}.
-        </p>
+        <div class="job_hint">
+            <p>Пакетного доступу Google Scholar не має: показники кожного науковця
+            лежать на окремій сторінці й беруться лише поодинці. Через це оновлення
+            навмисне повільне й обмежене за кількістю звернень.</p>
+
+            <p class="job_hint_more">Що саме робить кожна кнопка — у підказці
+            при наведенні.</p>
+
+        </div>
+        {% endif %}
+
+        {% if panel.key == 'wos' %}
+        <div class="job_hint">
+            <p>Передплати на Web of Science в університету немає, тож API Clarivate
+            недоступний — показники читаються просто зі сторінки профілю, яка показує
+            їх безкоштовно. Через це оновлення теж навмисне повільне й обмежене
+            за кількістю звернень.</p>
+
+            <p class="job_hint_more">Що саме робить кнопка — у підказці
+            при наведенні.</p>
+
+        </div>
         {% endif %}
 
         <div class="job_state" data-role="state">
             <div class="job_bar"><span class="job_bar_fill" data-role="bar"></span></div>
             <p class="job_line" data-role="line">Запусків ще не було</p>
-            <p class="job_current" data-role="current"></p>
+            <p class="job_current" data-role="current"
+               data-profile-url="{% url 'profile' '__PID__' %}"></p>
             <p class="job_eta" data-role="eta"></p>
             <ul class="job_stats" data-role="stats"></ul>
             <p class="job_note" data-role="note"></p>
@@ -61,12 +75,21 @@
                 {% csrf_token %}
                 <input type="hidden" name="source" value="{{ panel.key }}">
                 {% if panel.key == 'scholar' %}
-                <label class="job_limit">
-                    Порція
+                <label class="job_limit job_tipwrap">
+                    <span class="job_limit_label">Порція<span class="job_tip_mark">?</span></span>
                     <input type="number" name="limit" value="{{ default_batch }}" min="0" max="500" step="1">
                     <span class="job_limit_hint">0 — усі</span>
+                    <span class="job_tip" role="tooltip">
+                        <b>Скільки людей тронути за цей захід.</b>
+                        Беруться ті, кого найдовше не оновлювали, тож наступний
+                        запуск сам продовжить з наступних — шукати, де
+                        зупинилися, не треба. <b>0</b> означає «усіх підряд».
+                        На темп звернень це не впливає: паузи між людьми ті самі,
+                        порція лише каже, коли спинитись.
+                    </span>
                 </label>
                 <div class="job_buttons">
+                    <span class="job_tipwrap">
                     <button type="submit" name="stage" value="quick"
                             class="main_button btn_refresh" data-role="start">
                         <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -75,6 +98,17 @@
                         </svg>
                         h-індекс усім
                     </button>
+                    <span class="job_tip" role="tooltip">
+                        <b>Одне звернення на людину.</b>
+                        h-індекс оновиться в усіх {{ panel.have }}, а точне число
+                        публікацій — лише в тих, чий список умістився на одну
+                        сторінку: це {{ panel.light }} з {{ panel.have }}.
+                        Решті {{ panel.heavy }} запишеться «не менше ніж 100» —
+                        не похибка, а мітка, що цю людину має дорахувати другий
+                        прохід. Орієнтовно {{ panel.quick_span }}.
+                    </span>
+                    </span>
+                    <span class="job_tipwrap">
                     <button type="submit" name="stage" value="tail"
                             class="main_button btn_refresh job_button_soft" data-role="start">
                         <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -83,7 +117,58 @@
                         </svg>
                         Кількість публікацій
                     </button>
+                    <span class="job_tip" role="tooltip">
+                        <b>Тільки великі профілі — {{ panel.heavy }} осіб.</b>
+                        Рахує хвіст, не гортаючи список з початку: питає одразу
+                        з того місця, де зупинився минулого разу. Тому профіль
+                        на тисячу робіт коштує два звернення, а не десяток.
+                        h-індекс тут не чіпається — його дає перший прохід.
+                        Орієнтовно {{ panel.tail_span }}.
+                    </span>
+                    </span>
+                    <span class="job_tipwrap">
+                    <button type="submit" name="stage" value="full"
+                            class="main_button btn_refresh job_button_full" data-role="start">
+                        <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v18"/><path d="M3 12h18"/>
+                        </svg>
+                        Усе і всіх
+                    </button>
+                    <span class="job_tip" role="tooltip">
+                        <b>Обидва проходи поспіль, без нагляду.</b>
+                        Спершу h-індекс усім {{ panel.have }}, далі точні
+                        публікації {{ panel.heavy }} великим профілям. Другий
+                        почнеться сам, щойно завершиться перший, і теж
+                        підхопиться після блекауту. Разом орієнтовно
+                        {{ panel.full_span }} — довго саме через паузи, а не
+                        через кількість роботи: звернень усього
+                        {{ panel.have }} плюс хвости.
+                    </span>
+                    </span>
                 </div>
+                {% elif panel.key == 'wos' %}
+                <label class="job_limit">
+                    Порція
+                    <input type="number" name="limit" value="{{ default_batch }}" min="0" max="500" step="1">
+                    <span class="job_limit_hint">0 — усі</span>
+                </label>
+                <span class="job_tipwrap">
+                <button type="submit" class="main_button btn_refresh" data-role="start">
+                    <svg class="btn_ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+                    </svg>
+                    Оновити
+                </button>
+                <span class="job_tip" role="tooltip">
+                    <b>Одне відкриття сторінки на людину — {{ panel.have }} осіб.</b>
+                    Сторінка намальована на JavaScript, тож її відкриває справжній
+                    браузер у сусідньому контейнері: близько десяти секунд на людину,
+                    решта часу — паузи. Разом орієнтовно {{ panel.wos_span }}.
+                    Беруться h-індекс і кількість публікацій одним заходом.
+                </span>
+                </span>
                 {% else %}
                 <input type="hidden" name="limit" value="0">
                 <button type="submit" class="main_button btn_refresh" data-role="start">
@@ -117,27 +202,112 @@
     {% endfor %}
 </div>
 
+{% if issues %}
+<details class="job_issues">
+    <summary class="job_issues_head">
+        <span class="job_issues_title">Потребують уваги</span>
+        <span class="job_issues_count">{{ issues_total }}</span>
+        <span class="job_issues_toggle"></span>
+    </summary>
+    <div class="job_issues_body">
+        {% if issues_fixed %}
+        <form method="post" action="{% url 'issue_recheck' %}" class="job_issues_recheck">
+            {% csrf_token %}
+            <span class="job_issues_recheck_text">
+                Позначено як виправлені: <strong>{{ issues_fixed }}</strong>.
+                Перевірка візьме тільки цих людей і тільки ті бази, де була біда.
+            </span>
+            <button type="submit" class="job_issue_btn job_issue_btn_go">Перевірити виправлених</button>
+        </form>
+        {% endif %}
+        <p class="job_issues_hint">
+            Тут осідає те, чого оновлення не змогло зробити саме: не відкривається
+            профіль, зник показник, база не відповіла. Позначка живе, доки проблема
+            не зникне з наступним вдалим проходом або доки її не закрити тут.
+        </p>
+        <ul class="job_issues_list">
+        {% for issue in issues %}
+            <li class="job_issue" data-source="{{ issue.source }}" data-kind="{{ issue.kind }}">
+                <div class="job_issue_top">
+                    {% if issue.person %}
+                        <a class="job_issue_who" href="{% url 'profile' issue.profile_id %}">{{ issue.person.lastname_uk }} {{ issue.person.firstname_uk }}</a>
+                    {% else %}
+                        <span class="job_issue_who job_issue_gone">код {{ issue.profile_id }}</span>
+                    {% endif %}
+                    <span class="job_issue_src">{{ issue.source_title }}</span>
+                    {% if perms.app.change_scientist and issue.person %}
+                    <a class="job_issue_edit"
+                       href="{% url 'admin:app_scientist_change' issue.person.id_scientist %}"
+                       title="Виправити дані науковця в адмінці">правити</a>
+                    {% endif %}
+                    <span class="job_issue_kind">{{ issue.get_kind_display }}</span>
+                </div>
+                {% if issue.detail %}<p class="job_issue_detail">{{ issue.detail }}</p>{% endif %}
+                <div class="job_issue_bot">
+                    <span class="job_issue_when">помічено {{ issue.last_seen|date:"d.m.Y H:i" }}{% if issue.times > 1 %} · повторів {{ issue.times }}{% endif %}</span>
+                    <form method="post" action="{% url 'issue_resolve' issue.id_issue %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="back" value="{{ request.get_full_path }}">
+                        <button type="submit" name="state" value="checked"
+                                class="job_issue_btn" title="Розібрались: дані виправлено або підтверджено">Перевірено</button>
+                        <button type="submit" name="state" value="ignored"
+                                class="job_issue_btn job_issue_btn_mute" title="Так і має бути, більше не показувати">Не чіпати</button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+        </ul>
+        {% if issues_total > issues|length %}
+        <p class="job_issues_more">Показано {{ issues|length }} із {{ issues_total }}. Решта з’явиться, щойно розберете ці.</p>
+        {% endif %}
+    </div>
+</details>
+{% endif %}
+
 {% if history %}
 <section class="job_history reveal">
     <h2 class="job_history_title">Останні запуски</h2>
     <table class="job_table">
         <thead>
             <tr>
+                <th></th>
                 <th>Коли</th><th>Джерело</th><th>Стан</th>
                 <th>Оброблено</th><th>Змінено</th><th>Помилок</th><th>Запустив</th>
             </tr>
         </thead>
         <tbody>
         {% for job in history %}
-            <tr>
+            <tr{% if job.is_single %} class="job_row_single" data-role="row-single"{% endif %}>
+                <td class="job_cell_toggle">
+                    {% if job.is_single %}
+                    <button type="button" class="job_toggle" data-role="toggle"
+                            aria-expanded="false" aria-label="Показати бази">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </button>
+                    {% endif %}
+                </td>
                 <td>{{ job.started|date:"d.m.Y H:i" }}</td>
                 <td>
-                    {{ job.get_source_display }}
-                    {% if job.stage %}
-                        <span class="job_stage">{{ job.get_stage_display }}</span>
-                    {% endif %}
-                    {% if job.resumed_from_id %}
-                        <span class="job_resumed">продовжує №{{ job.resumed_from_id }}</span>
+                    {% if job.is_single %}
+                        <span class="job_single_tag">Профіль</span>
+                        {% if job.person %}
+                            <a class="job_person" href="{% url 'profile' job.person.profile_id %}">{{ job.current_name|default:job.person.lastname_uk }}</a>
+                        {% elif job.scientist %}
+                            <a class="job_person" href="{% url 'profile' job.scientist %}">{{ job.current_name|default:job.scientist }}</a>
+                        {% else %}
+                            {{ job.current_name|default:"—" }}
+                        {% endif %}
+                    {% else %}
+                        {{ job.get_source_display }}
+                        {% if job.stage %}
+                            <span class="job_stage">{{ job.get_stage_display }}</span>
+                        {% endif %}
+                        {% if job.resumed_from_id %}
+                            <span class="job_resumed">продовжує №{{ job.resumed_from_id }}</span>
+                        {% endif %}
                     {% endif %}
                 </td>
                 <td><span class="job_chip job_chip_{{ job.status }}">{{ job.get_status_display }}</span></td>
@@ -146,9 +316,62 @@
                 <td>{{ job.errors }}</td>
                 <td>{{ job.started_by|default:"—" }}</td>
             </tr>
+            {% if job.is_single %}
+            <tr class="job_detail_row" data-role="detail" hidden>
+                <td colspan="8">
+                    <ul class="job_detail_list">
+                        {% for item in job.detail_list %}
+                        <li class="job_detail {{ item.css }}">
+                            <span class="job_detail_name">{{ item.source }}</span>
+                            {% if item.state == 'ok' %}
+                                <span class="job_chip job_chip_done">оновлено</span>
+                                {% for change in item.changes %}
+                                <span class="job_detail_change">{{ change.label }}:
+                                    {% if change.was != change.now %}
+                                        <b class="job_detail_moved">{{ change.was }} → {{ change.now }}</b>
+                                    {% else %}
+                                        {{ change.now }}
+                                    {% endif %}
+                                </span>
+                                {% endfor %}
+                                {% if item.hint %}<span class="job_detail_hint">{{ item.hint }}</span>{% endif %}
+                            {% elif item.state == 'skipped' %}
+                                <span class="job_chip job_chip_stopped">пропущено</span>
+                                <span class="job_detail_hint">{{ item.error }}</span>
+                            {% else %}
+                                <span class="job_chip job_chip_failed">помилка</span>
+                                <span class="job_detail_hint">{{ item.error }}</span>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li class="job_detail"><span class="job_detail_hint">Подробиць не збереглося.</span></li>
+                        {% endfor %}
+                    </ul>
+                </td>
+            </tr>
+            {% endif %}
         {% endfor %}
         </tbody>
     </table>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="job_pager" aria-label="Сторінки історії">
+        {% if page_obj.has_previous %}
+        <a class="job_pager_link" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+        {% else %}
+        <span class="job_pager_link is_off">Назад</span>
+        {% endif %}
+        <span class="job_pager_now">
+            {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
+            <span class="job_pager_total">усього {{ page_obj.paginator.count }}</span>
+        </span>
+        {% if page_obj.has_next %}
+        <a class="job_pager_link" href="?page={{ page_obj.next_page_number }}">Далі</a>
+        {% else %}
+        <span class="job_pager_link is_off">Далі</span>
+        {% endif %}
+    </nav>
+    {% endif %}
 </section>
 {% endif %}
 
@@ -194,7 +417,23 @@
         if (running) {
             line.textContent = 'Виконується: ' + job.processed + ' з ' + job.total
                              + ' (' + job.percent + '%)' + what;
-            current.textContent = job.current ? 'Зараз: ' + job.current : '';
+            // Складаємо вузли руками, а не через innerHTML: ім'я приходить
+            // з бази, і вставляти його як розмітку не варто.
+            current.textContent = '';
+            if (job.current) {
+                current.appendChild(document.createTextNode('Зараз: '));
+                var pid = job.current_profile;
+                if (pid) {
+                    var link = document.createElement('a');
+                    link.className = 'job_current_link';
+                    link.href = current.getAttribute('data-profile-url')
+                                       .replace('__PID__', encodeURIComponent(pid));
+                    link.textContent = job.current;
+                    current.appendChild(link);
+                } else {
+                    current.appendChild(document.createTextNode(job.current));
+                }
+            }
             // прогноз рахується за власним темпом запуску, тому перші
             // хвилини його немає - і краще нічого, ніж навмання
             eta.textContent = job.left
@@ -274,7 +513,21 @@
         Array.prototype.forEach.call(
             document.querySelectorAll('.job_panel.reveal, .job_history.reveal'),
             function (el) { el.classList.add('in'); });
-    }, 700);
+    }, 350);
+
+/* Розкриття рядка одиничного запуску: під ним ховається стан по кожній базі. */
+Array.prototype.forEach.call(document.querySelectorAll('[data-role="toggle"]'), function (btn) {
+    btn.addEventListener('click', function () {
+        var row = btn.closest('tr');
+        var detail = row ? row.nextElementSibling : null;
+        if (!detail || !detail.classList.contains('job_detail_row')) { return; }
+        var open = detail.hasAttribute('hidden');
+        if (open) { detail.removeAttribute('hidden'); } else { detail.setAttribute('hidden', ''); }
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.classList.toggle('is_open', open);
+    });
+});
+
 })();
 </script>
 {% endblock %}

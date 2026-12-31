@@ -383,11 +383,36 @@
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+      // Запускаємо ще до того, як блок доїде до краю екрана: інакше
+      // при швидкому гортанні видно порожнє місце. threshold 0 -
+      // досить найпершого пікселя, чекати на 8% висоти ні до чого.
+    }, { threshold: 0, rootMargin: '0px 0px 140px 0px' });
     Array.prototype.forEach.call(targets, function (el, i) {
       el.classList.add('reveal');
-      el.style.transitionDelay = (Math.min(i, 6) * 55) + 'ms';
+      el.style.transitionDelay = (Math.min(i, 6) * 28) + 'ms';
       io.observe(el);
     });
   }
+})();
+
+/* Закриття плашок повідомлень.
+   Клас .flash.hide у стилях уже був, а обробника до нього так і не написали -
+   через це хрестик нічого не робив. Слухаємо клік на документі, а не на самій
+   кнопці: тоді це працює і для плашок, які з'являються після завантаження. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.flash_close') : null;
+    if (!btn) { return; }
+    var flash = btn.closest('.flash');
+    if (!flash) { return; }
+    var list = flash.parentElement;
+    flash.classList.add('hide');
+    window.setTimeout(function () {
+      flash.remove();
+      // порожній список лишав би по собі відступ під заголовком
+      if (list && list.classList.contains('flash_list') && !list.querySelector('.flash')) {
+        list.remove();
+      }
+    }, 300);
+  });
 })();

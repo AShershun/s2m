@@ -6,9 +6,9 @@
 :root{
   /* only light — забороняє браузеру самовільно затемнювати світлу тему */
   color-scheme:only light;
-  --bg:#e9edf3; --surface:#ffffff; --surface-2:#f2f6fa; --surface-3:#eaf0f6;
+  --bg:#d6dfea; --surface:#eff4fa; --surface-2:#e7eef6; --surface-3:#dde6f0;
   --ink:#13212f; --muted:#5a6d7e; --faint:#8495a6;
-  --line:#dae1ea; --line-2:#c7d2de;
+  --line:#c6d2e0; --line-2:#b0c0d2;
   --primary:#1f5fae; --primary-ink:#1f5fae; --primary-weak:#e7eff8;
   --accent:#c17d05; --accent-ink:#9a6400; --accent-weak:#f8edd3; --accent-solid:#dd9a1a;
   /* кнопки — графіт, не синій */
@@ -20,6 +20,13 @@
   --ring:#dd9a1a; --ring-glow:rgba(221,154,26,.22);
   /* три кольори з логотипа S2M */
   --logo-1:#2f63ef; --logo-2:#00a8d8; --logo-3:#f0a800;
+  /* стани запусків: світлофор, а не кольори знака */
+  --st-run:#2353c7;   --st-run-weak:rgba(35,83,199,.12);
+  --st-ok:#0f8a4f;    --st-ok-weak:rgba(15,138,79,.13);
+  --st-off:#78899b;   --st-off-weak:rgba(120,137,155,.14);
+  --st-warn:#a06a00;  --st-warn-weak:rgba(190,130,10,.16);
+  --st-block:#c05600; --st-block-weak:rgba(192,86,0,.14);
+  --st-bad:#c33027;   --st-bad-weak:rgba(195,48,39,.12);
   --logo-1-weak:rgba(47,99,239,.13); --logo-2-weak:rgba(0,168,216,.15); --logo-3-weak:rgba(240,168,0,.18);
   /* зелений ORCID: текст і темніша заливка під білі літери */
   --orcid:#0e8a52; --orcid-fill:#0a6b3f;
@@ -40,6 +47,13 @@ html[data-theme="dark"]{
   --shadow-lg:0 2px 4px rgba(0,0,0,.4),0 30px 60px -22px rgba(0,0,0,.8);
   --ring:#f0b429; --ring-glow:rgba(240,180,41,.20);
   --logo-1:#5a8df5; --logo-2:#2bc0e4; --logo-3:#f6ba2a;
+  /* стани запусків: на темному тлі ті самі значення нечитні */
+  --st-run:#6f9bf7;   --st-run-weak:rgba(111,155,247,.16);
+  --st-ok:#4cc98a;    --st-ok-weak:rgba(76,201,138,.15);
+  --st-off:#8ba0b5;   --st-off-weak:rgba(139,160,181,.14);
+  --st-warn:#f3b23f;  --st-warn-weak:rgba(243,178,63,.15);
+  --st-block:#ff9a4d; --st-block-weak:rgba(255,154,77,.15);
+  --st-bad:#ff7b70;   --st-bad-weak:rgba(255,123,112,.15);
   --logo-1-weak:rgba(90,141,245,.2); --logo-2-weak:rgba(43,192,228,.2); --logo-3-weak:rgba(246,186,42,.2);
   --orcid:#3ddc97; --orcid-fill:#0f8656;
   --snow-rgb:255,255,255; --snow-alpha:1;
@@ -267,20 +281,36 @@ html[data-theme="dark"] .s2m_select_opt:hover,html[data-theme="dark"] .s2m_selec
 .profile_card:hover::before{transform:scaleY(1)}
 .profile_card_opacity_layer{display:none}
 .profile_card_main_layer{display:block}
-.profile_card_header{position:relative;padding:14px 52px 11px 20px;border-bottom:1px solid var(--line);
+/* Шапка на пів тону інша за тіло картки: у переліку на чотириста
+   записів око має за що зачепитись. При наведенні її перебиває заливка
+   кольором бази - правило нижче. */
+.profile_card_header{position:relative;padding:15px 52px 13px 20px;
+  border-bottom:1px solid var(--line);background:var(--surface-3);
+  border-radius:17px 17px 0 0;
   transition:background .28s,border-color .28s}
 /* шапка заливається кольором цієї картки — так чергування видно одразу */
 .profile_card:hover .profile_card_header{background:var(--card-accent-weak);border-color:var(--card-accent-weak)}
-.profile_card_header::after{content:"→";position:absolute;right:20px;top:13px;font-size:1.3rem;line-height:1;
-  color:var(--card-accent);opacity:0;transform:translateX(-10px);
+/* Світла тема: нейтральний тон для шапки тут не працює - між тілом
+   картки і тлом сторінки надто мало місця, і сірий неминуче зливається
+   з одним із них. Беремо колір самої картки, ледь-ледь: сіре тло
+   сторінки з ним не сплутаєш. Нижня межа темніша - окреслює смугу. */
+html:not([data-theme="dark"]) .profile_card_header{
+  background:var(--surface-3);
+  background:color-mix(in srgb,var(--card-accent) 13%,var(--surface));
+  border-bottom-color:var(--line-2);
+  border-bottom-color:color-mix(in srgb,var(--card-accent) 22%,var(--line))}
+html:not([data-theme="dark"]) .profile_card:hover .profile_card_header{
+  background:var(--card-accent-weak)}
+.profile_card_header::after{content:"→";position:absolute;right:20px;top:50%;font-size:1.35rem;line-height:1;
+  color:var(--card-accent);opacity:0;transform:translate(-10px,-50%);
   transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.3,1)}
-.profile_card:hover .profile_card_header::after{opacity:1;transform:none}
-.profile_card_title{position:relative;display:inline;font-family:"Space Grotesk";font-size:1.08rem;font-weight:600;
+.profile_card:hover .profile_card_header::after{opacity:1;transform:translate(0,-50%)}
+.profile_card_title{position:relative;display:inline;font-family:"Space Grotesk";font-size:1.3rem;font-weight:600;
   color:var(--ink);background-image:linear-gradient(var(--card-accent),var(--card-accent));
   background-repeat:no-repeat;background-position:0 100%;background-size:0% 2px;
   transition:background-size .35s cubic-bezier(.4,0,.2,1),color .2s}
 .profile_card:hover .profile_card_title{background-size:100% 2px}
-.profile_card_title_en{font-size:.8rem;color:var(--faint);font-weight:400;margin-top:3px}
+.profile_card_title_en{font-size:.9rem;color:var(--faint);font-weight:400;margin-top:5px}
 .profile_card_info{display:grid;grid-template-columns:1.25fr 1fr;gap:0;margin-top:13px;align-items:start}
 .profile_card_info_main{padding:0 22px 15px 20px}
 .profile_card_info_scientific{padding:0 20px 15px 22px;background:none;border-left:1px solid var(--line)}
@@ -306,6 +336,17 @@ html[data-theme="dark"] .s2m_select_opt:hover,html[data-theme="dark"] .s2m_selec
 .src_gs,.chip_2{--src:var(--logo-2);--src-weak:var(--logo-2-weak)}
 .src_wos,.chip_3{--src:var(--logo-3);--src-weak:var(--logo-3-weak)}
 .metric_src{display:inline-flex;align-items:center;gap:9px;color:var(--muted);white-space:nowrap}
+/* Знак проблеми навпроти назви бази. Видно лише тим, хто має доступ до
+   адмінки, - ставить його шаблон, не стилі. Колір той самий, яким на
+   сторінці запусків позначено «ідентифікатор не працює». */
+.metric_warn{display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;flex:none;border-radius:50%;cursor:help;
+  font-size:.7rem;font-weight:700;line-height:1;font-style:normal;
+  color:var(--st-block);background:var(--st-block-weak);
+  border:1px solid var(--st-block);
+  border:1px solid color-mix(in srgb,var(--st-block) 45%,transparent)}
+.metric_group:hover .metric_warn{background:var(--st-block-weak);
+  background:color-mix(in srgb,var(--st-block) 26%,transparent)}
 .metric_dot{width:7px;height:7px;border-radius:2px;background:var(--src);flex:none;
   transition:transform .28s cubic-bezier(.34,1.6,.5,1),border-radius .28s,box-shadow .28s}
 .metric_group:hover .metric_dot{transform:scale(1.45) rotate(45deg);border-radius:1px;
@@ -431,7 +472,7 @@ html[data-theme="dark"] .rating_scientist_top_list_item:hover{background:var(--s
 .profile_header_title{display:block;margin:0;min-width:0}
 .profile_header_name{font-family:"Space Grotesk";font-size:1.75rem;font-weight:600;color:var(--ink);margin:0}
 .profile_header_name_en{font-size:.95rem;color:var(--faint);margin:3px 0 0}
-.profile_header_code{display:flex;gap:8px;align-items:baseline;margin-top:12px;color:var(--muted);font-size:.88rem}
+.profile_header_code{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--muted);font-size:.88rem}
 .profile_header_code p{margin:0}
 .profile_header_code_id{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;
   background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:2px 9px}
@@ -649,7 +690,7 @@ html[data-theme="dark"] .update_result_error{background:var(--surface-3)}
 /* =========================================================================
    SCROLL REVEAL
    ========================================================================= */
-.reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .28s ease,transform .28s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
 
 /* =========================================================================
@@ -706,8 +747,14 @@ html[data-theme="dark"] .update_result_error{background:var(--surface-3)}
   background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;
   box-shadow:var(--shadow);overflow:hidden;
   transition:border-color .25s,box-shadow .25s,transform .25s cubic-bezier(.2,.8,.3,1)}
-.job_panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--src);
+.job_panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--src);border-radius:16px 0 0 16px;
   transform:scaleY(0);transform-origin:top;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+/* Колір бази малюється у двох випадках: коли на картку навели
+   мишку і коли по цій базі просто зараз іде прохід. Друге важливіше:
+   робоча картка ще й дихає тінню, і саме це показує живу роботу
+   з другого кінця кімнати. Одного разу це вже знімали - було зайве.
+   У кого вимкнені анімації, тому дихання не дістанеться: про це дбає
+   prefers-reduced-motion нагорі, а колір і смужка лишаються. */
 .job_panel:hover{transform:translateY(-3px);border-color:var(--src);
   box-shadow:var(--shadow-lg),0 14px 34px -22px var(--src)}
 .job_panel:hover::before,.job_panel.is_running::before{transform:scaleY(1)}
@@ -756,13 +803,16 @@ html[data-theme="dark"] .update_result_error{background:var(--surface-3)}
 /* Кнопки живуть в одному кошику, і лише він притискається донизу.
    Коли margin-top:auto стояв на кожній формі окремо, вільне місце
    ділилось між ними - і проміжок виходив різним у різних панелях. */
-.job_actions{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:10px}
+.job_actions{position:relative;margin-top:auto;padding-top:8px;
+  display:flex;flex-direction:column;gap:10px}
 .job_form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .job_buttons{display:flex;flex-wrap:wrap;gap:8px}
 .job_buttons .main_button{flex:1 1 auto;justify-content:center}
 .job_button_soft{--btn-fill:var(--src);background-color:transparent;color:var(--ink);
   border-color:var(--line)}
-.job_hint{margin:0;font-size:.79rem;color:var(--faint);line-height:1.6}
+.job_hint{margin:0;font-size:.79rem;color:var(--faint);line-height:1.6;
+  display:grid;gap:9px}
+.job_hint p{margin:0}
 .job_hint_key{color:var(--src);font-weight:600}
 .job_eta{margin:4px 0 0;font-size:.82rem;font-weight:600;color:var(--src)}
 /* у таблиці історії свого кольору бази немає - беремо нейтральний */
@@ -798,12 +848,243 @@ html[data-theme="dark"] .update_result_error{background:var(--surface-3)}
 .job_table tr:last-child td{border-bottom:none}
 
 .job_chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600}
-.job_chip_done{color:var(--logo-2);background:var(--logo-2-weak)}
-.job_chip_running{color:var(--logo-1);background:var(--logo-1-weak)}
-.job_chip_blocked,.job_chip_failed{color:var(--logo-3);background:var(--logo-3-weak)}
-.job_chip_stopped,.job_chip_lost{color:var(--faint);background:var(--src-weak,rgba(127,127,127,.12))}
+/* Стани за світлофором: синє йде, зелене вийшло, сіре спинили руками,
+   бурштин обірвався сам, помаранч - захист, червоне - помилка. */
+.job_chip_running{color:var(--st-run);background:var(--st-run-weak)}
+.job_chip_done{color:var(--st-ok);background:var(--st-ok-weak)}
+.job_chip_stopped{color:var(--st-off);background:var(--st-off-weak)}
+/* «У черзі» - ще не робота: той самий синій, але пунктиром і без кружка.
+   Межу компенсуємо відступом, щоб значок не стрибнув на піксель. */
+.job_chip_queued{color:var(--st-run);background:transparent;padding:1px 9px;
+  border:1px dashed var(--st-run);
+  border:1px dashed color-mix(in srgb,var(--st-run) 50%,transparent)}
+.job_chip_lost{color:var(--st-warn);background:var(--st-warn-weak)}
+.job_chip_blocked{color:var(--st-block);background:var(--st-block-weak)}
+.job_chip_failed{color:var(--st-bad);background:var(--st-bad-weak)}
+
+/* У «виконується» кружок дихає: видно, що це не застиглий підпис. */
+.job_chip_running::before{content:"";display:inline-block;width:6px;height:6px;
+  margin-right:6px;vertical-align:1px;border-radius:50%;background:currentColor;
+  animation:job_pulse 1.7s ease-in-out infinite}
+@keyframes job_pulse{0%,100%{opacity:1}50%{opacity:.28}}
+@media (prefers-reduced-motion:reduce){
+  .job_chip_running::before{animation:none}
+}
 
 @media (max-width:640px){
   .job_grid{grid-template-columns:1fr}
   .job_stats{grid-template-columns:1fr}
+}
+
+/* ---- історія запусків: одиничні запуски та сторінки ---- */
+.job_cell_toggle{width:34px;padding-right:0}
+.job_toggle{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;
+  background:none;color:var(--faint);cursor:pointer;transition:background .18s,color .18s,transform .2s}
+.job_toggle svg{width:15px;height:15px}
+.job_toggle:hover{background:var(--surface-2);color:var(--ink)}
+.job_toggle.is_open{transform:rotate(90deg);color:var(--accent-solid)}
+.job_single_tag{display:inline-block;margin-right:7px;padding:1px 8px;border-radius:999px;
+  font-size:.72rem;font-weight:600;color:var(--accent-solid);background:var(--ring-glow)}
+.job_person{color:var(--ink);font-weight:600;text-decoration:none;
+  border-bottom:1px dashed var(--line);transition:color .18s,border-color .18s}
+.job_person:hover{color:var(--accent-solid);border-bottom-color:var(--accent-solid)}
+.job_detail_row>td{padding:0 14px 12px}
+.job_detail_list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+/* смужка кольору бази зліва - видно з першого погляду, про яку з трьох мова */
+.job_detail{--src:var(--faint);--src-weak:var(--surface-2);
+  display:flex;flex-wrap:wrap;align-items:center;gap:9px;
+  padding:8px 12px;border-radius:10px;background:var(--surface-2);
+  border-left:3px solid var(--src);font-size:.82rem}
+.job_detail.src_scopus{--src:var(--logo-1);--src-weak:var(--logo-1-weak)}
+.job_detail.src_gs{--src:var(--logo-2);--src-weak:var(--logo-2-weak)}
+.job_detail.src_wos{--src:var(--logo-3);--src-weak:var(--logo-3-weak)}
+.job_detail_name{font-weight:600;color:var(--src);min-width:118px}
+.job_detail_change{color:var(--faint)}
+.job_detail_moved{color:var(--ink)}
+.job_detail_hint{color:var(--faint);flex:1 1 220px;min-width:0}
+.job_pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;
+  font-size:.84rem;color:var(--faint)}
+.job_pager_link{padding:5px 14px;border-radius:9px;text-decoration:none;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--line);transition:background .18s,border-color .18s}
+.job_pager_link:hover{border-color:var(--accent-solid)}
+.job_pager_link.is_off{opacity:.42;pointer-events:none}
+.job_pager_now{font-weight:600;color:var(--ink)}
+.job_pager_total{margin-left:7px;font-weight:400;color:var(--faint)}
+
+/* ---- спливні підказки до кнопок оновлення ---- */
+/* Сам обгортач лише задає точку відліку. Міняти тут display не можна:
+   .job_limit - теж обгортач, і колонка зламала б йому рядок. */
+.job_tipwrap{position:static}
+.job_buttons .job_tipwrap,.job_actions>.job_form .job_tipwrap{display:inline-flex}
+.job_tip_mark{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:5px;
+  border-radius:50%;font-size:.62rem;font-weight:700;line-height:1;
+  color:var(--bg);background:var(--faint);vertical-align:middle}
+.job_tipwrap:hover .job_tip_mark{background:var(--accent-solid)}
+/* підказку тримаємо прихованою, але доступною з клавіатури:
+   display:none сховав би її і від читачів екрана */
+.job_tip{position:absolute;bottom:calc(100% + 9px);left:0;right:0;z-index:30;
+  width:auto;padding:11px 13px;border-radius:11px;
+  font-size:.78rem;font-weight:400;line-height:1.55;text-align:left;
+  color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 14px 34px rgba(0,0,0,.20);
+  opacity:0;visibility:hidden;transform:translateY(5px);
+  /* зникає одразу, а зʼявляється лише коли курсор справді затримався:
+     інакше підказки блимали б на кожен випадковий рух мишею */
+  transition:opacity .18s 0s,transform .18s 0s,visibility .18s 0s}
+.job_tip b{color:var(--accent-solid);font-weight:600}
+.job_tipwrap:hover .job_tip,
+.job_tipwrap:focus-within .job_tip{opacity:1;visibility:visible;
+  transform:translateY(0);transition-delay:1.2s}
+/* біля правого краю картки підказка впиралась би у стінку - притискаємо вправо */
+.job_button_full{--btn:var(--orcid)}
+
+
+.job_current_link{color:inherit;text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);
+  text-underline-offset:3px;border-radius:3px}
+.job_current_link:hover,.job_current_link:focus-visible{
+  text-decoration-color:currentColor}
+.job_hint_more{color:var(--faint);font-style:italic}
+
+/* У картці завширшки ~340px кнопки з типовими полями не вміщаються по дві
+   й стають стовпчиком. Трохи стискаємо саме їх, не чіпаючи кнопки деінде. */
+.job_buttons .main_button{padding:9px 13px;font-size:.85rem}
+.job_buttons .btn_ico{width:15px;height:15px}
+
+/* ---------- Позначки про проблеми з базами ---------- */
+/* Видно тільки тим, хто увійшов: сторінка запусків уся під входом,
+   а на картці науковця блок загорнуто в перевірку в шаблоні.
+   Згорнутий за замовчуванням: тридцять позначок розгорнутим переліком
+   відсунули б історію запусків кудись за обрій. */
+
+.job_issues{margin:0 0 22px;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.job_issues_head{display:flex;align-items:center;gap:10px;cursor:pointer;
+  padding:14px 18px;font-weight:700;list-style:none;user-select:none}
+.job_issues_head::-webkit-details-marker{display:none}
+.job_issues_title{font-size:1rem}
+.job_issues_count{display:inline-flex;align-items:center;justify-content:center;
+  min-width:25px;height:21px;padding:0 7px;border-radius:999px;
+  background:var(--st-warn-weak);
+  color:var(--st-warn);font-size:.76rem;font-weight:600}
+.job_issues_toggle{margin-left:auto;width:9px;height:9px;flex:none;
+  border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);
+  transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.job_issues[open] .job_issues_toggle{transform:rotate(-135deg) translate(-2px,-2px)}
+.job_issues_head:hover .job_issues_toggle{border-color:var(--logo-2)}
+
+.job_issues_body{padding:0 18px 16px}
+.job_issues_hint{margin:0 0 12px;font-size:.78rem;color:var(--faint);
+  line-height:1.6;max-width:76ch}
+.job_issues_more{margin:10px 0 0;font-size:.77rem;color:var(--faint);font-style:italic}
+
+/* Перелік із власною прокруткою: сторінка не росте від кількості позначок. */
+.job_issues_list{list-style:none;margin:0;padding:0;display:grid;gap:8px;
+  max-height:min(52vh,430px);overflow-y:auto;padding-right:6px}
+/* Колір береться з виду проблеми: смужка зліва і підпис праворуч
+   кажуть те саме, тож перелік читається, не вчитуючись. */
+.job_issue{--kind:var(--st-warn);
+  padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--kind);
+  border-radius:11px;background:color-mix(in srgb,var(--kind) 6%,transparent)}
+.job_issue[data-kind="vanished"]{--kind:var(--st-bad)}
+.job_issue[data-kind="no_profile"]{--kind:var(--st-block)}
+.job_issue[data-kind="drop"]{--kind:var(--st-block)}
+.job_issue[data-kind="no_answer"]{--kind:var(--st-warn)}
+.job_issue[data-kind="manual"]{--kind:var(--st-run)}
+.job_issue_top{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.job_issue_who{font-weight:600;color:inherit;text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);
+  text-underline-offset:3px}
+.job_issue_who:hover{text-decoration-color:currentColor}
+.job_issue_gone{font-weight:400;color:var(--faint);font-style:italic;text-decoration:none}
+.job_issue_src{font-size:.76rem;color:var(--faint)}
+.job_issue_kind{font-size:.76rem;color:var(--kind);margin-left:auto;font-weight:600}
+.job_issue_detail{margin:5px 0 0;font-size:.76rem;color:var(--faint);line-height:1.5}
+.job_issue_bot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.job_issue_when{font-size:.74rem;color:var(--faint)}
+.job_issue_bot form{display:flex;gap:6px;margin-left:auto}
+
+.job_issue_btn{padding:5px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:inherit;
+  font:inherit;font-size:.75rem;white-space:nowrap;
+  transition:border-color .2s,color .2s}
+.job_issue_btn:hover{border-color:var(--logo-2);color:var(--logo-2)}
+.job_issue_btn_mute:hover{border-color:var(--faint);color:var(--faint)}
+
+@media (max-width:620px){
+  .job_issue_kind,.job_issue_bot form{margin-left:0}
+  .job_issues_list{max-height:none}
+}
+
+/* ---------- те саме на картці науковця ---------- */
+
+.profile_issues{display:grid;gap:10px;margin:0 0 16px}
+.profile_issue{--kind:var(--st-warn);position:relative;
+  padding:12px 14px 12px 16px;border:1px solid var(--line);border-radius:12px;
+  background:color-mix(in srgb,var(--kind) 7%,transparent)}
+.profile_issue[data-kind="vanished"]{--kind:var(--st-bad)}
+.profile_issue[data-kind="no_profile"]{--kind:var(--st-block)}
+.profile_issue[data-kind="drop"]{--kind:var(--st-block)}
+.profile_issue[data-kind="no_answer"]{--kind:var(--st-warn)}
+.profile_issue[data-kind="manual"]{--kind:var(--st-run)}
+.profile_issue::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:12px 0 0 12px;background:var(--kind)}
+.profile_issue_head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.profile_issue_src{font-weight:600}
+.profile_issue_kind{font-size:.8rem;color:var(--kind);font-weight:600}
+.profile_issue_when{font-size:.75rem;color:var(--faint);margin-left:auto}
+.profile_issue_detail{margin:6px 0 0;font-size:.78rem;color:var(--faint);line-height:1.55}
+.profile_issue_form{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.profile_issue_note{flex:1 1 220px;min-width:0;padding:5px 9px;
+  border:1px solid var(--line);border-radius:8px;
+  background:transparent;color:inherit;font:inherit;font-size:.78rem}
+.profile_issue_note:focus{outline:none;border-color:var(--logo-2)}
+
+@media (max-width:620px){
+  .job_issue_detail{max-width:none}
+  .profile_issue_when{margin-left:0;width:100%}
+}
+
+/* Перепрогін виправлених і посилання на правку. */
+.job_issues_recheck{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:0 0 12px;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--line);
+  background:color-mix(in srgb,var(--st-ok) 7%,transparent)}
+.job_issues_recheck_text{flex:1 1 320px;font-size:.78rem;color:var(--muted);line-height:1.5}
+.job_issue_btn_go{border-color:var(--st-ok);
+  border-color:color-mix(in srgb,var(--st-ok) 45%,var(--line));
+  color:var(--st-ok);font-weight:600}
+.job_issue_btn_go:hover{border-color:var(--st-ok);color:var(--st-ok)}
+
+.job_issue_edit{font-size:.74rem;color:var(--st-run);text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);
+  text-underline-offset:3px}
+.job_issue_edit:hover{text-decoration-color:currentColor}
+.profile_issue_fix{margin:8px 0 0;font-size:.77rem;color:var(--muted);line-height:1.55}
+.profile_issue_fix a{color:var(--st-run);text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);
+  text-underline-offset:3px}
+.profile_issue_fix a:hover{text-decoration-color:currentColor}
+
+/* Олівець у шапці картки: видно лише тим, хто має право правити науковця. */
+.profile_edit{display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;margin-left:2px;flex:none;border-radius:8px;
+  border:1px solid var(--line);color:var(--muted);
+  transition:border-color .2s,color .2s,background .2s}
+.profile_edit svg{width:14px;height:14px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.profile_edit:hover,.profile_edit:focus-visible{border-color:var(--st-run);
+  color:var(--st-run);background:var(--st-run-weak);
+  background:color-mix(in srgb,var(--st-run) 10%,transparent)}
+
+/* ---------- Великі екрани ---------- */
+/* 1180 px - добра ширина для тексту, але сторінка запусків і звіти
+   тримають таблиці на вісім стовпців, а головна - графіки. На 2K
+   половина екрана лишалась полями. Абзаци від цього не розтягнуться:
+   у них свої обмеження в ch. */
+@media (min-width:1600px){
+  .wrapper,.nav-inner{max-width:1440px}
+}
+@media (min-width:2100px){
+  .wrapper,.nav-inner{max-width:1600px}
 }
