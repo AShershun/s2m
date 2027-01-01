@@ -108,7 +108,8 @@ class Scientist(models.Model):
     email = models.EmailField('E-mail', max_length=300, blank=True)
     department = models.ForeignKey('Department', on_delete=models.CASCADE, db_column='department',
                                    to_field='id_department', verbose_name="Кафедра")
-    rank = models.ForeignKey('Rank', on_delete=models.CASCADE, db_column='rank', to_field='id_rank', blank=True,
+    rank = models.ForeignKey('Rank', on_delete=models.CASCADE, db_column='rank', to_field='id_rank',
+                             blank=True, null=True,
                              verbose_name="Наукове звання")
     degree = models.ForeignKey('Degree', on_delete=models.CASCADE, db_column='degree', to_field='id_degree', blank=True, null=True,
                                verbose_name="Наукова ступінь")
@@ -116,6 +117,7 @@ class Scientist(models.Model):
                              verbose_name="Посада")
     speciality = models.ManyToManyField('Speciality', blank=True, verbose_name="Спеціальність")
     work_state = models.ForeignKey('WorkState', on_delete=models.CASCADE, db_column='work_state', to_field='id_state',
+                                   null=True,
                                    verbose_name="Робочий статус", default="Працює")
     orcid = models.CharField('ORCID', max_length=25, help_text="0000-0002-1398-1472", blank=True)
     google_scholar = models.CharField('Google Scholar', max_length=200, blank=True, null=False, unique=False,

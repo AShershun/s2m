@@ -59,19 +59,19 @@
                     <li class="profile_card_info_list_item">
                         <p class="profile_card_info_list_item_title">Посада:</p>
                         <p class="profile_card_info_list_item_data">
-                            {% if scientist.post == "" %} Немає {% else %} {{scientist.post}} {% endif %}
+                            {% if not scientist.post %} Немає {% else %} {{scientist.post}} {% endif %}
                         </p>
                     </li>
                     <li class="profile_card_info_list_item">
                         <p class="profile_card_info_list_item_title">Ступінь:</p>
                         <p class="profile_card_info_list_item_data">
-                            {% if scientist.degree == None %} Немає {% else %} {{scientist.degree}} {% endif %}
+                            {% if not scientist.degree %} Немає {% else %} {{scientist.degree}} {% endif %}
                         </p>
                     </li>
                     <li class="profile_card_info_list_item">
                         <p class="profile_card_info_list_item_title">Звання:</p>
                         <p class="profile_card_info_list_item_data">
-                            {% if scientist.rank == "" %} Немає {% else %} {{scientist.rank}} {% endif %}
+                            {% if not scientist.rank %} Немає {% else %} {{scientist.rank}} {% endif %}
                         </p>
                     </li>
                     <li class="profile_card_info_list_item">
